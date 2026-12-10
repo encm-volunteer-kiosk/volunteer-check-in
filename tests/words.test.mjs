@@ -284,13 +284,15 @@ test("the list reply carries the page's Settings, and the page reads them or the
       arrivalChanges: true,
       checkOutChanges: true,
     },
-    timeZone: "America/Chicago",
+    // A missing Time zone row: the zone it reads as, the brand's default.
+    timeZone: L.kioskZoneOf({}),
   });
   const sent = plain(
     L.pageSettings({
       ...settings("usher", "ushers", "staff member"),
       "Organization name": " Riverside ",
       "Logo link": "http://example.org/logo.png",
+      "Time zone": "America/Chicago",
     }),
   );
   assert.equal(sent.organizationName, "Riverside");

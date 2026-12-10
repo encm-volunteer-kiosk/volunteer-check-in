@@ -17,6 +17,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { BRAND } from "./brandFiles.mjs";
 import { createHash } from "node:crypto";
 import { formatInZone } from "./zoneFormat.mjs";
 
@@ -32,6 +33,8 @@ const SERVER_FILES = [
   "HoursSort.js",
 ].map((f) => [f, readFileSync(new URL("apps-script/" + f, root), "utf8")]);
 const plain = (x) => JSON.parse(JSON.stringify(x));
+// The brand's colours (Brand.js), which lookPalette gives the sheet.
+const PALETTE = plain(BRAND.brandLookPalette());
 const TZ = "America/Chicago";
 
 // ---------------------------------------------------------------------------
@@ -1031,9 +1034,9 @@ test("a new report tab is styled by row kind: title, section headings, table hea
     styled("fontSize", 14).map((x) => x[0]),
     ["A1"],
   );
-  assert.ok(styled("fontColor", "#062f5a").some((x) => x[0] === "A1"));
+  assert.ok(styled("fontColor", PALETTE.navy).some((x) => x[0] === "A1"));
   // Section headings: the light-blue fill across A:E, on each section's title row.
-  const sections = styled("background", "#dff3fb").map((x) => x[0]);
+  const sections = styled("background", PALETTE.section).map((x) => x[0]);
   for (const title of [
     "Summary",
     "Month over month",
@@ -1047,14 +1050,14 @@ test("a new report tab is styled by row kind: title, section headings, table hea
   assert.ok(sections.every((a1) => /^A(\d+):E\1$/.test(a1)));
   assert.ok(!sections.some((a1) => values[rowOf(a1) - 1][0] === "Stated hours"));
   // Table headers: bold with a navy bottom border, from A to the last header cell.
-  const borders = styled("border", [null, null, true, null, null, null, "#062f5a", "SOLID"]).map(
+  const borders = styled("border", [null, null, true, null, null, null, PALETTE.navy, "SOLID"]).map(
     (x) => x[0],
   );
   const volunteerHeader = values.findIndex((r) => r[0] === "Volunteer" && r[1] === "Shifts") + 1;
   assert.ok(borders.includes("A" + volunteerHeader + ":C" + volunteerHeader));
   assert.ok(borders.every((a1) => styled("fontWeight", "bold").some((x) => x[0] === a1)));
   assert.deepEqual(tab.widths.size, 5);
-  assert.equal(tab.tabColor, "#0669a9");
+  assert.equal(tab.tabColor, PALETTE.blue);
   // Styling changes no value or number format.
   assert.equal(tab.cellFormats.size, values.length * 5);
   assert.match(values[0][0], /^Monthly report for November 2026/);

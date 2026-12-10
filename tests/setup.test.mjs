@@ -10,10 +10,29 @@ import vm from "node:vm";
 import { createHash } from "node:crypto";
 import { cachedLogMap } from "./log-cache-tap.mjs";
 import { FakeSheet, FakeSpreadsheet, OWNER, server, sheetWith } from "./fakeSpreadsheet.mjs";
+import { BRAND } from "./brandFiles.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const plain = (x) => JSON.parse(JSON.stringify(x));
+/**
+ * The words of a sheet whose word rows hold the brand's defaults (Brand.js), as setupSheets
+ * writes them on a new Settings tab: the words its texts are written in.
+ */
+const brandWords = (S) => S.sheetWords(plain(S.brandSettingsDefaults()));
+/**
+ * Each Settings row's What it does sentence in those words, as column C shows it; the word
+ * rows' own sentences name the default words and stay as they are.
+ */
+const brandDescriptions = (S) => {
+  const kept = ["Word for a person", "Word for people", "Word for staff", "Header word"];
+  return Object.fromEntries(
+    Object.entries(plain(S.settingsDescriptions())).map(([name, text]) => [
+      name,
+      kept.includes(name) ? text : S.wordText(text, brandWords(S)),
+    ]),
+  );
+};
 
 // The Log header, line breaks included. Columns A to N are the staff's own layout, from
 // the Log tab the kiosk was first fitted to, as read live on 2026-11-12; O to R are the
@@ -534,8 +553,10 @@ test("without the advanced Sheets service, setupSheets names the view step and t
 // ---------------------------------------------------------------------------
 // The look of the Log, Flags and Settings
 
-const NAVY = "#062f5a";
-const TEAL = "#168c86";
+// The brand's colours (Brand.js), which lookPalette gives the sheet.
+const PALETTE = plain(BRAND.brandLookPalette());
+const NAVY = PALETTE.navy;
+const TEAL = PALETTE.teal;
 const rgb = (hex) => ({
   red: parseInt(hex.slice(1, 3), 16) / 255,
   green: parseInt(hex.slice(3, 5), 16) / 255,
@@ -616,7 +637,12 @@ test("lookPlan for the Log: header colours and widths by header, a staff header 
   );
   assert.equal(plan.headerHeight, 40);
   assert.deepEqual(plan.wrapColumns, []);
-  assert.deepEqual(plan.banding, { startRow: 1, endCol: 19, first: "#ffffff", second: "#eef7fc" });
+  assert.deepEqual(plan.banding, {
+    startRow: 1,
+    endCol: 19,
+    first: PALETTE.white,
+    second: PALETTE.band,
+  });
   assert.equal(plan.tabColour, NAVY);
   // Admin Alerts? is K; Status moved one right to P. The alert cell's rule comes first.
   assert.deepEqual(plan.rules, [
@@ -627,7 +653,7 @@ test("lookPlan for the Log: header colours and widths by header, a staff header 
           type: "CUSTOM_FORMULA",
           values: [{ userEnteredValue: "=AND(" + MARK + ' = 0, TRIM($K2) <> "")' }],
         },
-        format: { backgroundColorStyle: { rgbColor: rgb("#fbe3e2") } },
+        format: { backgroundColorStyle: { rgbColor: rgb(PALETTE.alert) } },
       },
     },
     {
@@ -637,7 +663,7 @@ test("lookPlan for the Log: header colours and widths by header, a staff header 
           type: "CUSTOM_FORMULA",
           values: [{ userEnteredValue: "=AND(" + MARK + ' = 0, LOWER(TRIM($P2)) = "open")' }],
         },
-        format: { backgroundColorStyle: { rgbColor: rgb("#fff4d6") } },
+        format: { backgroundColorStyle: { rgbColor: rgb(PALETTE.open) } },
       },
     },
   ]);
@@ -684,7 +710,7 @@ test("lookPlan for Flags and Settings", () => {
     flags.widths,
     FLAG_LOOK.map(([, px], col) => ({ col, px })),
   );
-  assert.equal(flags.tabColour, "#f9bd2f");
+  assert.equal(flags.tabColour, PALETTE.yellow);
   assert.deepEqual(flags.rules, [
     {
       ranges: [{ startRowIndex: 1, startColumnIndex: 0, endColumnIndex: 10 }],
@@ -693,7 +719,7 @@ test("lookPlan for Flags and Settings", () => {
           type: "CUSTOM_FORMULA",
           values: [{ userEnteredValue: "=AND(" + MARK + " = 0, $F2 = TRUE)" }],
         },
-        format: { textFormat: { foregroundColorStyle: { rgbColor: rgb("#8a9aa8") } } },
+        format: { textFormat: { foregroundColorStyle: { rgbColor: rgb(PALETTE.reviewed) } } },
       },
     },
   ]);
@@ -706,7 +732,7 @@ test("lookPlan for Flags and Settings", () => {
   ]);
   assert.deepEqual(settings.wrapColumns, [1]);
   assert.deepEqual(settings.rules, []);
-  assert.equal(settings.tabColour, "#52687b");
+  assert.equal(settings.tabColour, PALETTE.grey);
   assert.equal(settings.banding.endCol, 2);
 
   // The What it does column is navy (the kiosk writes it), wide and wrapped.
@@ -764,7 +790,7 @@ test("setupSheets puts the look on the Log, Flags and Settings", () => {
   S.setupSheets();
   const tabs = [
     ["Log", LOG_LOOK, NAVY, 2],
-    ["Flags", FLAG_LOOK, "#f9bd2f", 1],
+    ["Flags", FLAG_LOOK, PALETTE.yellow, 1],
     [
       "Settings",
       [
@@ -772,7 +798,7 @@ test("setupSheets puts the look on the Log, Flags and Settings", () => {
         ["T", 380],
         ["N", 420],
       ],
-      "#52687b",
+      PALETTE.grey,
       0,
     ],
   ];
@@ -793,7 +819,7 @@ test("setupSheets puts the look on the Log, Flags and Settings", () => {
       const format = styled[1].userEnteredFormat;
       assert.deepEqual(format.backgroundColorStyle, { rgbColor: rgb(colour(c)) });
       assert.deepEqual(format.textFormat, {
-        foregroundColorStyle: { rgbColor: rgb("#ffffff") },
+        foregroundColorStyle: { rgbColor: rgb(PALETTE.white) },
         bold: true,
       });
       assert.equal(format.wrapStrategy, "WRAP");
@@ -811,8 +837,8 @@ test("setupSheets puts the look on the Log, Flags and Settings", () => {
             endColumnIndex: look.length,
           },
           rowProperties: {
-            firstBandColorStyle: { rgbColor: rgb("#ffffff") },
-            secondBandColorStyle: { rgbColor: rgb("#eef7fc") },
+            firstBandColorStyle: { rgbColor: rgb(PALETTE.white) },
+            secondBandColorStyle: { rgbColor: rgb(PALETTE.band) },
           },
         },
       ],
@@ -939,7 +965,7 @@ test("setupSheets writes Settings' What it does column and leaves A:B cell for c
   // A:B gains only the appended default rows; the rows that were there are unchanged.
   ab.forEach(([key, v]) => assert.equal(untouched.values.get(key), v, key));
 
-  const d = S.settingsDescriptions();
+  const d = brandDescriptions(S);
   const c = columnC(settings);
   assert.equal(c[0], "What it does");
   assert.equal(c[1], d["Kiosk access code"]);
@@ -1113,7 +1139,7 @@ const columnA = (sheet) =>
     .getRange(1, 1, sheet.getLastRow(), 1)
     .getValues()
     .map((r) => r[0]);
-const howToText = (S) => plain(S.howToRows()).map((r) => r.text);
+const howToText = (S) => plain(S.howToRows(brandWords(S))).map((r) => r.text);
 // getValues gives "" for a blank row, so the text ends at the last row with text.
 const trimTail = (list) => {
   const out = [...list];
@@ -1234,10 +1260,9 @@ test("the hours email rows: staff values survive every run; a tab without them g
     "Pat Example\nVolunteer desk",
   ]);
   // Column C in the sheet's words: no word row is set here, so the brand's defaults.
-  const words = S.sheetWords(plain(S.brandSettingsDefaults()));
-  const described = (name) => S.wordText(S.settingsDescriptions()[name], words);
-  assert.equal(settings.get(2, 3), described("Hours email contact"));
-  assert.equal(settings.get(3, 3), described("Hours email signature"));
+  const d = brandDescriptions(S);
+  assert.equal(settings.get(2, 3), d["Hours email contact"]);
+  assert.equal(settings.get(3, 3), d["Hours email signature"]);
   const names = settings
     .getDataRange()
     .getValues()
