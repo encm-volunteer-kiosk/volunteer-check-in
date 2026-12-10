@@ -6,7 +6,7 @@
 // rev defaults to 0d32655. It writes, in tests/brand-fixtures/:
 // - sheet-before.json: a spreadsheet that rev's setupSheets set up, with shifts on the Log,
 //   a separate Profiles file named, staff columns, staff notes and a staff Settings value,
-//   and the Kiosk admin menu that rev's onOpen showed on it (tests/setup-parity.test.mjs);
+//   and the Kiosk admin menu that rev's onOpen showed on it (tests/brand-setup-parity.test.mjs);
 // - default-words.json: every call textCalls.mjs lists, with its arguments and rev's
 //   output, or the error it threw, and the screen strings in rev's page sources
 //   (tests/brand-default-words.test.mjs);
