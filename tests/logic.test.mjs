@@ -14,6 +14,12 @@ const read = (path) => readFileSync(new URL(path, root), "utf8");
 
 const L = {};
 vm.runInNewContext(read("apps-script/Brand.js") + "\n" + read("apps-script/Logic.js"), L);
+// The code with no brand's Settings defaults on top: the code's own default for every row.
+const CODE = {};
+vm.runInNewContext(
+  read("apps-script/Logic.js") + "\nfunction brandSettingsDefaults() { return {}; }",
+  CODE,
+);
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
@@ -185,8 +191,8 @@ test("logHeaders is the base fourteen headers exactly, then the kiosk's four", (
   assert.deepEqual(Object.values(H), LOG_HEADERS);
 });
 
-test("settingsDefaults", () => {
-  const rows = plain(L.settingsDefaults(TODAY));
+test("settingsDefaults: the code's own default for each row", () => {
+  const rows = plain(CODE.settingsDefaults(TODAY));
   const defaults = Object.fromEntries(rows);
   assert.equal(defaults["Kiosk access code"], "");
   assert.equal(defaults["Volunteer Profiles file ID"], "");

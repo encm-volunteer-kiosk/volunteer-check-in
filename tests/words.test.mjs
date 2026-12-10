@@ -10,6 +10,7 @@ import vm from "node:vm";
 import * as page from "../src/words.ts";
 import { readStoredList, storeList, noListExtras } from "../src/listStore.ts";
 import { BRAND_LOGO_URL, BRAND_ORGANIZATION_NAME } from "../src/brand.ts";
+import { BRAND } from "./brandFiles.mjs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -392,7 +393,12 @@ test("doGet: the title takes the person word, and the brand's when Settings can'
       vm.runInContext(read("apps-script/" + f), ctx);
     return ctx.doGet().title;
   };
-  assert.equal(run(null), "Volunteer Check-In");
+  // The brand's Word for a person (Brand.js) without its article, else the code's.
+  const brandPerson = (BRAND.brandSettingsDefaults()["Word for a person"] || "volunteer").replace(
+    /^(a|an) /i,
+    "",
+  );
+  assert.equal(run(null), brandPerson[0].toUpperCase() + brandPerson.slice(1) + " Check-In");
   assert.equal(run([["Setting", "Value"]]), "Volunteer Check-In");
   assert.equal(
     run([

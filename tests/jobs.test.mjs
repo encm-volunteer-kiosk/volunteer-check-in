@@ -167,14 +167,21 @@ class FakeSheet {
   }
 }
 
+// The code's Settings defaults with no brand's on top, so every row a check reads holds the
+// same value under any brand.
+const CODE = {};
+vm.runInNewContext(
+  read("apps-script/Logic.js") + "\nfunction brandSettingsDefaults() { return {}; }",
+  CODE,
+);
+
 /**
- * The Settings tab: every default, then the given values on top. The Time zone row is TZ
- * unless values give it, whatever default the brand gives, since every check here reads
- * its times there.
+ * The Settings tab: every row at the code's default, then the given values on top. The Time
+ * zone row is TZ unless values give it, since every check here reads its times there.
  */
 function settingsRows(values = {}) {
   const set = { "Time zone": TZ, ...values };
-  const rows = plain(L.settingsDefaults("2026-01-05")).map(([name, value]) => [
+  const rows = plain(CODE.settingsDefaults("2026-01-05")).map(([name, value]) => [
     name,
     Object.prototype.hasOwnProperty.call(set, name) ? set[name] : value,
   ]);

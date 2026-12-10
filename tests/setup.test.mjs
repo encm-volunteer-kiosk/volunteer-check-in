@@ -17,9 +17,27 @@ const read = (path) => readFileSync(new URL(path, root), "utf8");
 const plain = (x) => JSON.parse(JSON.stringify(x));
 /**
  * The words of a sheet whose word rows hold the brand's defaults (Brand.js), as setupSheets
- * writes them on a new Settings tab: the words its texts are written in.
+ * writes them on a new Settings tab: the words its texts are written in. Its Log and Flags
+ * hold no rows, so setupSheets writes the person word to Header word too.
  */
-const brandWords = (S) => S.sheetWords(plain(S.brandSettingsDefaults()));
+const brandWords = (S) => {
+  const rows = plain(S.brandSettingsDefaults());
+  return S.sheetWords({ "Header word": rows["Word for a person"] || "", ...rows });
+};
+/**
+ * Headers as setupSheets writes them on a Log or Flags that holds no rows: the person-word
+ * ones (Volunteer Name, Volunteer Role/Type) start with the brand's Word for a person.
+ */
+const brandHeaders = (S, headers) =>
+  headers.map((h) => h.replace(/^Volunteer(?=[\n ])/, S.headerWordText(brandWords(S).header)));
+/** A row's default on a new Settings tab: the brand's (Brand.js), else the code's. */
+const brandDefault = (S, name) => Object.fromEntries(plain(S.settingsDefaults("2026-11-13")))[name];
+/** The code's Settings defaults, with no brand's on top. */
+const CODE = {};
+vm.runInNewContext(
+  read("apps-script/Logic.js") + "\nfunction brandSettingsDefaults() { return {}; }",
+  CODE,
+);
 /**
  * Each Settings row's What it does sentence in those words, as column C shows it; the word
  * rows' own sentences name the default words and stay as they are.
@@ -149,7 +167,7 @@ test("logColumnFormats formats kiosk columns only, in column order", () => {
 // ---------------------------------------------------------------------------
 // setupSheets on the in-memory spreadsheet
 
-test("on a new spreadsheet the Log header is exactly logHeaders() and the base layout", () => {
+test("on a new spreadsheet the Log header is logHeaders() in the brand's person word, and the base layout", () => {
   const ss = new FakeSpreadsheet();
   ss.timeZone = "America/New_York";
   const S = server(ss);
@@ -157,9 +175,9 @@ test("on a new spreadsheet the Log header is exactly logHeaders() and the base l
   // The Time zone row it adds holds the brand's default; a zone there sets the spreadsheet's.
   assert.equal(ss.timeZone, S.kioskZoneOf({}) || "America/New_York");
   const log = ss.getSheetByName("Log");
-  assert.deepEqual(log.row(1), plain(S.logHeaders()));
-  assert.deepEqual(log.row(1).slice(0, 14), BASE_LOG_HEADERS);
-  assert.deepEqual(log.row(1), LOG_HEADERS);
+  assert.deepEqual(plain(S.logHeaders()), LOG_HEADERS);
+  assert.deepEqual(log.row(1).slice(0, 14), brandHeaders(S, BASE_LOG_HEADERS));
+  assert.deepEqual(log.row(1), brandHeaders(S, LOG_HEADERS));
   assert.equal(log.frozen, 1);
   assert.equal(log.getLastRow(), 1);
   expectKioskFormats(log, LOG_HEADERS);
@@ -170,7 +188,7 @@ test("on a new spreadsheet the Log header is exactly logHeaders() and the base l
   );
 });
 
-test("on a new spreadsheet Settings gets every default, the check-out flag at 15", () => {
+test("on a new spreadsheet Settings gets every default, the check-out flag after the arrival flag", () => {
   const ss = new FakeSpreadsheet();
   const S = server(ss);
   S.setupSheets();
@@ -187,7 +205,7 @@ test("on a new spreadsheet Settings gets every default, the check-out flag at 15
   assert.equal(names.indexOf("Check-out flag minutes"), names.indexOf("Arrival flag minutes") + 1);
   assert.deepEqual(rows.find((r) => r[0] === "Check-out flag minutes").slice(0, 2), [
     "Check-out flag minutes",
-    "15",
+    brandDefault(S, "Check-out flag minutes"),
   ]);
 });
 
@@ -209,10 +227,16 @@ test("setupSheets stamps the Settings cache after its Settings rows reach the sh
   const before = Date.now() - 1000;
   cache.set(S.settingsCacheKey(), S.settingsCacheValue({ "Kiosk access code": "x" }, before));
   S.setupSheets();
-  // The header and one row per default: 25, then the general settings.
-  assert.deepEqual(atFlush, [
-    { stamped: false, rows: S.settingsDefaults("2026-11-13").length + 1 },
-  ]);
+  // The header and one row per default: 25, then the general settings. A later write (the
+  // Header word a word other than volunteer gives) flushes after the stamp.
+  assert.deepEqual(atFlush[0], {
+    stamped: false,
+    rows: S.settingsDefaults("2026-11-13").length + 1,
+  });
+  assert.ok(
+    atFlush.slice(1).every((f) => f.stamped),
+    "every later flush is after the stamp",
+  );
   assert.equal(
     atFlush[0].rows,
     25 + S.generalSettingsDefaults().length + S.timeZoneSettingsDefaults().length,
@@ -290,12 +314,12 @@ test("an old-layout Log is renamed and a new Log started; old rows are left as t
     "Settings",
     "Log",
     "Flags",
-    "Volunteer Profiles",
+    brandDefault(S, "Volunteer Profiles tab"),
   ]);
   assert.equal(ss.getSheetByName("Log (old layout)"), old);
   assert.equal(JSON.stringify([...old.values.entries()].sort()), before);
   const log = ss.getSheetByName("Log");
-  assert.deepEqual(log.row(1), LOG_HEADERS);
+  assert.deepEqual(log.row(1), brandHeaders(S, LOG_HEADERS));
   assert.equal(log.getLastRow(), 1);
 
   const after = JSON.stringify(ss.snapshot());
@@ -355,7 +379,7 @@ test("a Log with no Notes column gets one, and an admin note can then be written
     /The Log has no "notes" column\. Run setupSheets\(\)\./,
   );
   S.setupSheets();
-  assert.deepEqual(log.row(1), [...header, "Notes"]);
+  assert.deepEqual(log.row(1), [...brandHeaders(S, header), "Notes"]);
   assert.equal(log.format(2, 18), "@");
   const writes = plain(S.cellWrites({ [H.notes]: "late" }, S.logColumns(log.row(1))));
   assert.deepEqual(writes, [{ col: 18, value: "late", kind: "text" }]);
@@ -367,7 +391,7 @@ test("a Log missing a required header gets it after the last header", () => {
   const log = sheetWith(ss, "Log", [header]);
   const S = server(ss);
   S.setupSheets();
-  assert.deepEqual(log.row(1), [...header, "Day", "Shift ID"]);
+  assert.deepEqual(log.row(1), [...brandHeaders(S, header), "Day", "Shift ID"]);
   assert.doesNotThrow(() => S.logColumns(log.row(1)));
 });
 
@@ -395,7 +419,7 @@ test("existing Settings values are kept and missing rows appended", () => {
   );
   assert.deepEqual(
     rows.find((r) => r[0] === "Check-out flag minutes"),
-    ["Check-out flag minutes", "15"],
+    ["Check-out flag minutes", brandDefault(S, "Check-out flag minutes")],
   );
 });
 
@@ -429,9 +453,15 @@ test("setupSheets makes the Flags tab: header, formats, checkbox, frozen row and
   const S = server(ss);
   S.setupSheets();
   // With no Profiles file named, the volunteer list tab is made in this spreadsheet.
-  assert.deepEqual(ss.tabNames(), ["How to", "Log", "Settings", "Flags", "Volunteer Profiles"]);
+  assert.deepEqual(ss.tabNames(), [
+    "How to",
+    "Log",
+    "Settings",
+    "Flags",
+    brandDefault(S, "Volunteer Profiles tab"),
+  ]);
   const flags = ss.getSheetByName("Flags");
-  assert.deepEqual(flags.row(1), FLAG_HEADERS);
+  assert.deepEqual(flags.row(1), brandHeaders(S, FLAG_HEADERS));
   assert.equal(flags.getLastRow(), 1);
   assert.equal(flags.frozen, 1);
   // The checkbox covers Reviewed (F) from row 2 to the tab's last row, and nothing else.
@@ -512,8 +542,9 @@ test("a Flags tab with a staff column and no Reviewed By gets nothing overwritte
 test("a Flags tab missing Source and Log Row gets them after the last header", () => {
   const ss = new FakeSpreadsheet();
   const flags = sheetWith(ss, "Flags", [FLAG_HEADERS.slice(0, 8)], 8);
-  server(ss).setupSheets();
-  assert.deepEqual(flags.row(1), FLAG_HEADERS);
+  const S = server(ss);
+  S.setupSheets();
+  assert.deepEqual(flags.row(1), brandHeaders(S, FLAG_HEADERS));
   assert.equal(flags.getMaxColumns(), 10);
   assert.equal(flags.format(2, 10), "0");
 });
@@ -915,8 +946,8 @@ test("when the look is refused, setupSheets says the tabs are set up and what to
     () => S.setupSheets(),
     /^Error: The tabs are set up, but their look could not be applied: Invalid requests\[0\]\.addBanding\. Check that the Sheets API advanced service is on \(it is in appsscript\.json\), then run setupSheets\(\) again\.$/,
   );
-  assert.deepEqual(ss.getSheetByName("Log").row(1), LOG_HEADERS);
-  assert.deepEqual(ss.getSheetByName("Flags").row(1), FLAG_HEADERS);
+  assert.deepEqual(ss.getSheetByName("Log").row(1), brandHeaders(S, LOG_HEADERS));
+  assert.deepEqual(ss.getSheetByName("Flags").row(1), brandHeaders(S, FLAG_HEADERS));
   assert.equal(ss.views.get(ss.getSheetByName("Flags").sheetId).length, 1);
 });
 
@@ -1005,11 +1036,13 @@ test("Settings column C: a staff edit is replaced, a deleted row's text cleared,
   settings.set(last, 1, "");
   settings.set(last, 2, "");
   S.setupSheets();
-  assert.equal(settings.get(3, 3), S.settingsDescriptionColumn([settings.get(3, 1)])[0]);
+  // Column C in the sheet's words: no word row was set, so the brand's defaults.
+  const d = brandDescriptions(S);
+  assert.equal(settings.get(3, 3), d[settings.get(3, 1)]);
   // setupSheets put the deleted row back below, and its old place is blank in A to C.
   assert.equal(settings.get(last, 3), "");
   assert.equal(settings.get(last + 1, 1), lastName);
-  assert.equal(settings.get(last + 1, 3), S.settingsDescriptions()[lastName]);
+  assert.equal(settings.get(last + 1, 3), d[lastName]);
 
   // Leftover text under the last named row is cleared.
   settings.set(last + 5, 3, "stale");
@@ -1054,8 +1087,9 @@ test("on a new spreadsheet every Log and Flags header gets exactly its kiosk not
   const ss = new FakeSpreadsheet();
   const S = server(ss);
   S.setupSheets();
-  const logNotes = S.logHeaderNotes();
-  const flagNotes = S.flagHeaderNotes();
+  // In the word the headers took: the brand's person word.
+  const logNotes = S.logHeaderNotes(brandWords(S).header);
+  const flagNotes = S.flagHeaderNotes(brandWords(S).header);
   assert.deepEqual(notesRow(ss.getSheetByName("Log")), Object.values(plain(logNotes)));
   assert.deepEqual(notesRow(ss.getSheetByName("Flags")), Object.values(plain(flagNotes)));
   assert.equal(ss.getSheetByName("Settings").notes.size, 0);
@@ -1075,7 +1109,8 @@ test("header notes: staff notes are never written, a deleted note comes back, a 
   S.setupSheets();
   S.setupSheets();
   assert.equal(log.note(1, 1), staffNote, "a staff note from before the first run stays");
-  const notes = plain(S.logHeaderNotes());
+  // The Log held no rows, so its headers and notes took the brand's person word.
+  const notes = plain(S.logHeaderNotes(brandWords(S).header));
 
   // Staff change one kiosk note by a character, give others notes Sheets might reshape,
   // and delete one.
@@ -1211,7 +1246,7 @@ test("Kiosk contact: a staff value survives every run; a tab without the row get
   S.setupSheets();
   S.setupSheets();
   assert.deepEqual(settings.row(3).slice(0, 2), ["Kiosk contact", "Pat Example\n555-0100"]);
-  assert.equal(settings.get(3, 3), S.settingsDescriptions()["Kiosk contact"]);
+  assert.equal(settings.get(3, 3), brandDescriptions(S)["Kiosk contact"]);
   const names = settings
     .getDataRange()
     .getValues()
@@ -1223,7 +1258,7 @@ test("Kiosk contact: a staff value survives every run; a tab without the row get
   const old = new FakeSpreadsheet();
   sheetWith(old, "Log", [LOG_HEADERS]);
   const rows = [["Setting", "Value"]].concat(
-    plain(S.settingsDefaults("2026-11-13"))
+    plain(CODE.settingsDefaults("2026-11-13"))
       .filter((r) => r[0] !== "Kiosk contact")
       // Header word stays blank: setupSheets writes it while the Log holds no rows. So does
       // Time zone problem, which setupSheets clears once the zones match.
@@ -1275,7 +1310,7 @@ test("the hours email rows: staff values survive every run; a tab without them g
   const old = new FakeSpreadsheet();
   sheetWith(old, "Log", [LOG_HEADERS]);
   const rows = [["Setting", "Value"]].concat(
-    plain(S.settingsDefaults("2026-11-13"))
+    plain(CODE.settingsDefaults("2026-11-13"))
       .filter((r) => !r[0].startsWith("Hours email"))
       // Header word stays blank: setupSheets writes it while the Log holds no rows. So does
       // Time zone problem, which setupSheets clears once the zones match.
@@ -1354,8 +1389,8 @@ test("How to, stop cases: an unmarked tab of that name in any capitals, and two 
       ),
     );
     // Everything before the last step is done.
-    assert.deepEqual(ss.getSheetByName("Log").row(1), LOG_HEADERS);
-    assert.deepEqual(ss.getSheetByName("Flags").row(1), FLAG_HEADERS);
+    assert.deepEqual(ss.getSheetByName("Log").row(1), brandHeaders(S, LOG_HEADERS));
+    assert.deepEqual(ss.getSheetByName("Flags").row(1), brandHeaders(S, FLAG_HEADERS));
     assert.equal(ss.getSheetByName("Settings").get(1, 3), "What it does");
     assert.equal(ss.getSheetByName("Log").note(1, 1), S.logHeaderNotes().date);
     assert.equal(ss.getSheetByName(name).get(1, 1), "staff's own");
@@ -1518,6 +1553,7 @@ test("setupSampleProfiles fills this spreadsheet's header-only list tab, and ref
   const settings = sheetWith(ss, "Settings", [
     ["Setting", "Value"],
     ["Volunteer Profiles file ID", ""],
+    ["Volunteer Profiles tab", "Volunteer Profiles"],
   ]);
   const S = server(ss);
   vm.runInContext(read("apps-script/SampleData.js"), S);

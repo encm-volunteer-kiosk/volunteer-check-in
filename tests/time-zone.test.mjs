@@ -755,10 +755,14 @@ const ZONES = ["America/Chicago", "Europe/London", "Asia/Kolkata"];
 /**
  * A kiosk whose Time zone row is zone, set up (so the spreadsheet is on the row's zone, or
  * on spreadsheetZone when given, as if staff changed it in File > Settings afterwards), with
- * one person, Sam Reed, on the People tab. clock.ms is the server's clock.
+ * one person, Sam Reed, on the People tab, which its Volunteer Profiles tab row names.
+ * clock.ms is the server's clock.
  */
 function tappingKiosk(zone, clock, spreadsheetZone) {
-  const k = kiosk({ "Time zone": zone }, { now: clock });
+  const k = kiosk(
+    { "Time zone": zone, "Volunteer Profiles tab": "Volunteer Profiles" },
+    { now: clock },
+  );
   k.ctx.setupSheets();
   if (spreadsheetZone) k.ss.timeZone = spreadsheetZone;
   k.ss
