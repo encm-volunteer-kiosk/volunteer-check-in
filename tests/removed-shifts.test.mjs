@@ -226,6 +226,7 @@ function server(opts = {}) {
     ["Setting", "Value"],
     ["Volunteer Profiles file ID", "file-1"],
     ["Volunteer Profiles tab", "Volunteer Profiles"],
+    ["Time zone", TZ],
   ]);
   if (opts.removed) add("Removed shifts", opts.removed);
   let afterFlush = null;

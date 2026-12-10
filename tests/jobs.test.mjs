@@ -167,11 +167,16 @@ class FakeSheet {
   }
 }
 
-/** The Settings tab: every default, then the given values on top. */
+/**
+ * The Settings tab: every default, then the given values on top. The Time zone row is TZ
+ * unless values give it, whatever default the brand gives, since every check here reads
+ * its times there.
+ */
 function settingsRows(values = {}) {
+  const set = { "Time zone": TZ, ...values };
   const rows = plain(L.settingsDefaults("2026-01-05")).map(([name, value]) => [
     name,
-    Object.prototype.hasOwnProperty.call(values, name) ? values[name] : value,
+    Object.prototype.hasOwnProperty.call(set, name) ? set[name] : value,
   ]);
   for (const name of Object.keys(values)) {
     assert.ok(

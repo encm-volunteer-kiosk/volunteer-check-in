@@ -370,6 +370,7 @@ function server(opts = {}) {
               ["Setting", "Value"],
               ["Volunteer Profiles file ID", "file-1"],
               ["Volunteer Profiles tab", "Volunteer Profiles"],
+              ["Time zone", TZ],
             ],
           ),
   };
@@ -1081,6 +1082,7 @@ const OWN_LIST_SETTINGS = [
   ["Setting", "Value"],
   ["Volunteer Profiles file ID", ""],
   ["Volunteer Profiles tab", "Volunteer Profiles"],
+  ["Time zone", TZ],
 ];
 const PEOPLE_HEADER = [
   "Volunteer First Name",
@@ -1609,6 +1611,7 @@ const KIOSK_SETTINGS = [
   ["Volunteer Profiles file ID", "file-1"],
   ["Volunteer Profiles tab", "Volunteer Profiles"],
   ["Kiosk access code", CODE],
+  ["Time zone", TZ],
 ];
 const TODAY = "2026-11-12";
 const NOW = centralMs(TODAY + " 10:00");
@@ -3232,6 +3235,7 @@ const EMAIL_SETTINGS = [
   ["Volunteer Profiles tab", "Volunteer Profiles"],
   ["Hours email contact", "Pat Example\npat@example.org"],
   ["Hours email signature", ""],
+  ["Time zone", TZ],
 ];
 const EMAIL_TODAY = "2026-11-14";
 const EMAIL_NOW = centralMs(EMAIL_TODAY + " 10:00");
@@ -6534,10 +6538,13 @@ test("while the zones match, a check-in and a check-out write no Settings", () =
       true,
     ],
     ["no Time zone problem row", [["Time zone", "America/Chicago"]], {}, false],
-    ["no Time zone row", [], {}, false],
+    ["no Time zone row, under a brand that gives no Time zone default", [], {}, false],
   ];
+  const base = KIOSK_SETTINGS.filter((row) => row[0] !== "Time zone");
   for (const [label, rows, docProps, readsPair] of cases) {
-    const s = kiosk({ settings: [...KIOSK_SETTINGS, ...rows], docProps });
+    const s = kiosk({ settings: [...base, ...rows], docProps });
+    // A missing row reads as the brand's default; the stand-in gives none, so the code's.
+    if (!rows.length) s.ctx.brandSettingsDefaults = () => ({});
     const calls = spySetSetting(s);
     assert.equal(s.ctx.apiCheckIn(CODE, SAM.id, null, null).ok, true, label);
     assert.equal(s.ctx.apiCheckOut(CODE, SAM.id, null, null).ok, true, label);

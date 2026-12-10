@@ -482,6 +482,7 @@ function server(logRows, opts = {}) {
       new FakeSheet("Settings", 1, [
         ["Setting", "Value"],
         ["Volunteer hour value", opts.rate ?? "34.79"],
+        ["Time zone", TZ],
       ]),
       ...(opts.flags === false ? [] : [new FakeSheet("Flags", 2, [FLAG_HEADER])]),
     ],

@@ -23,6 +23,23 @@ vm.runInNewContext(read("apps-script/Brand.js") + "\n" + read("apps-script/Logic
 const CODE = "lettersonlylettersonly";
 const STEP = "Type your time zone in Settings, then run setupSheets.";
 
+/**
+ * Brand.js as it is in the tree, then a stand-in brandSettingsDefaults that names no row,
+ * so a missing row reads as the code's default. The checks of the code's own Time zone
+ * default load it in place of Brand.js, so they hold whatever default the brand gives.
+ */
+const NO_DEFAULTS_BRAND =
+  read("apps-script/Brand.js") + "\nfunction brandSettingsDefaults() {\n  return {};\n}\n";
+/** Logic.js under that stand-in. */
+const N = {};
+vm.runInNewContext(NO_DEFAULTS_BRAND + read("apps-script/Logic.js"), N);
+/** The server code kiosk() loads under that stand-in (its opts.code). */
+const NO_DEFAULTS_CODE = [
+  NO_DEFAULTS_BRAND,
+  read("apps-script/Logic.js"),
+  read("apps-script/Sheets.js"),
+];
+
 /** Logic.js under a stand-in brand whose Time zone default is blank. */
 function blankZoneBrand() {
   const B = {};
@@ -156,8 +173,9 @@ test("a Time zone cell reads as the zone it names, and blank or anything else as
 
 test("a missing Time zone row reads as the brand's default, and the code's is America/Chicago", () => {
   assert.equal(L.defaultTimeZone(), "America/Chicago");
-  assert.equal(L.kioskZoneOf({}), "America/Chicago");
-  assert.equal(L.kioskZoneOf(undefined), "America/Chicago");
+  assert.equal(L.kioskZoneOf({}), L.parseTimeZone(L.brandTimeZone()));
+  assert.equal(N.kioskZoneOf({}), "America/Chicago");
+  assert.equal(N.kioskZoneOf(undefined), "America/Chicago");
   assert.equal(L.kioskZoneOf({ "Time zone": "Asia/Kolkata" }), L.parseTimeZone("Asia/Kolkata"));
   assert.equal(L.kioskZoneOf({ "Time zone": "" }), "");
   assert.equal(L.kioskZoneOf({ "Time zone": "nowhere" }), "");
@@ -175,8 +193,9 @@ const REFUSE_CHICAGO = `(() => {
 })();
 `;
 
-test("with Intl refusing the brand's own zone, the brand's kiosk still works on it; other names still need Intl", () => {
-  const logic = REFUSE_CHICAGO + read("apps-script/Brand.js") + "\n" + read("apps-script/Logic.js");
+test("with Intl refusing the default zone, a kiosk on it still works; other names still need Intl", () => {
+  // Under a brand that gives no Time zone default, so the default is the code's.
+  const logic = REFUSE_CHICAGO + NO_DEFAULTS_BRAND + read("apps-script/Logic.js");
   const C = {};
   vm.runInNewContext(logic, C);
   assert.equal(C.intlZoneName("America/Chicago"), "");
@@ -221,7 +240,7 @@ test("under a brand whose Time zone default is blank, a missing row reads as non
 });
 
 test("the refusals: ZONE_NOT_SET sends the person to staff in the staff word, and staff get the step", () => {
-  assert.equal(L.zoneRefusal({}), null);
+  assert.equal(N.zoneRefusal({}), null);
   assert.deepEqual(plain(L.zoneRefusal({ "Time zone": " " })), {
     ok: false,
     refusal: "ZONE_NOT_SET",
@@ -266,7 +285,8 @@ for (const [label, rows] of [
 }
 
 test("a missing Time zone row lets the tablet in on America/Chicago, whatever the spreadsheet's zone", () => {
-  const { ctx } = kiosk({}, { spreadsheetZone: "Europe/London" });
+  // Under a brand that gives no Time zone default, so the default is the code's.
+  const { ctx } = kiosk({}, { code: NO_DEFAULTS_CODE, spreadsheetZone: "Europe/London" });
   assert.deepEqual(plain(ctx.apiCheckAccess(CODE)), { ok: true });
   assert.equal(ctx.kioskTimeZone(), "America/Chicago");
 });
@@ -533,7 +553,8 @@ test("with a blank Time zone row setupSheets leaves the zone, the triggers and t
 });
 
 test("a missing Time zone row: setupSheets sets America/Chicago and adds the row with it", () => {
-  const { ss, ctx } = kiosk({}, { spreadsheetZone: "Europe/London" });
+  // Under a brand that gives no Time zone default, so the default is the code's.
+  const { ss, ctx } = kiosk({}, { code: NO_DEFAULTS_CODE, spreadsheetZone: "Europe/London" });
   ctx.setupSheets();
   assert.equal(ss.timeZone, "America/Chicago");
   assert.equal(settingOf(ss, "Time zone"), "America/Chicago");
@@ -575,9 +596,10 @@ test("the problem text names both zones while they differ, and is blank while th
     L.timeZoneProblemText(chicago, "America/New_York", none),
     PROBLEM("America/Chicago", "America/New_York"),
   );
-  // A missing row is the brand's default, never the spreadsheet's zone.
+  // A missing row is the brand's default, never the spreadsheet's zone: here the code's,
+  // under a brand that gives none.
   assert.equal(
-    L.timeZoneProblemText({}, "Europe/London", none),
+    N.timeZoneProblemText({}, "Europe/London", none),
     PROBLEM("America/Chicago", "Europe/London"),
   );
   // A blank or unknown row: blank, as the refusal speaks for it.

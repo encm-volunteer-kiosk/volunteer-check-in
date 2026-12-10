@@ -135,7 +135,8 @@ test("on a new spreadsheet the Log header is exactly logHeaders() and the base l
   ss.timeZone = "America/New_York";
   const S = server(ss);
   S.setupSheets();
-  assert.equal(ss.timeZone, "America/Chicago");
+  // The Time zone row it adds holds the brand's default; a zone there sets the spreadsheet's.
+  assert.equal(ss.timeZone, S.kioskZoneOf({}) || "America/New_York");
   const log = ss.getSheetByName("Log");
   assert.deepEqual(log.row(1), plain(S.logHeaders()));
   assert.deepEqual(log.row(1).slice(0, 14), BASE_LOG_HEADERS);
@@ -1232,8 +1233,11 @@ test("the hours email rows: staff values survive every run; a tab without them g
     "Hours email signature",
     "Pat Example\nVolunteer desk",
   ]);
-  assert.equal(settings.get(2, 3), S.settingsDescriptions()["Hours email contact"]);
-  assert.equal(settings.get(3, 3), S.settingsDescriptions()["Hours email signature"]);
+  // Column C in the sheet's words: no word row is set here, so the brand's defaults.
+  const words = S.sheetWords(plain(S.brandSettingsDefaults()));
+  const described = (name) => S.wordText(S.settingsDescriptions()[name], words);
+  assert.equal(settings.get(2, 3), described("Hours email contact"));
+  assert.equal(settings.get(3, 3), described("Hours email signature"));
   const names = settings
     .getDataRange()
     .getValues()
@@ -1258,15 +1262,18 @@ test("the hours email rows: staff values survive every run; a tab without them g
   O.setupSheets();
   const last = tab.getLastRow();
   assert.equal(last, rows.length + 2);
+  // Column C in this tab's words, the ones its word rows hold.
+  const oldWords = S.sheetWords(Object.fromEntries(rows.slice(1)));
+  const oldDescribed = (name) => S.wordText(S.settingsDescriptions()[name], oldWords);
   assert.deepEqual(tab.row(last - 1), [
     "Hours email contact",
     "",
-    S.settingsDescriptions()["Hours email contact"],
+    oldDescribed("Hours email contact"),
   ]);
   assert.deepEqual(tab.row(last), [
     "Hours email signature",
     "",
-    S.settingsDescriptions()["Hours email signature"],
+    oldDescribed("Hours email signature"),
   ]);
   rows.forEach((r, i) => assert.deepEqual(tab.row(i + 1).slice(0, 2), r, "row " + (i + 1)));
 });
@@ -1457,6 +1464,7 @@ test("setupSheets fills a blank Kiosk launch date with today, and keeps a date",
   const ss = new FakeSpreadsheet();
   const settings = sheetWith(ss, "Settings", [
     ["Setting", "Value"],
+    ["Time zone", "America/Chicago"],
     ["Kiosk launch date", ""],
   ]);
   const S = server(ss);
@@ -1473,6 +1481,7 @@ test("setupSheets fills a blank Kiosk launch date with today, and keeps a date",
   const kept = new FakeSpreadsheet();
   const keptSettings = sheetWith(kept, "Settings", [
     ["Setting", "Value"],
+    ["Time zone", "America/Chicago"],
     ["Kiosk launch date", "2025-06-01"],
   ]);
   server(kept).setupSheets();
