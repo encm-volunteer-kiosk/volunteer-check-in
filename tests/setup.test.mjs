@@ -1466,6 +1466,91 @@ test("with a shift on the Log, the headers and Header word stay as they are", ()
   assert.equal(settingValue(settings, "Header word"), "");
 });
 
+/**
+ * The server under a stand-in brand whose default words differ from the code's: Brand.js
+ * as it is in the tree, then a brandSettingsDefaults that names only the three word rows,
+ * so these checks hold whichever brand's files are in the tree.
+ */
+const otherWordsServer = (ss) =>
+  server(ss, {
+    code: [
+      read("apps-script/Brand.js") +
+        "\nfunction brandSettingsDefaults() {\n  return " +
+        JSON.stringify({
+          "Word for a person": "guest",
+          "Word for people": "guests",
+          "Word for staff": "coordinator",
+        }) +
+        ";\n}\n",
+      read("apps-script/Logic.js"),
+      read("apps-script/Sheets.js"),
+    ],
+  });
+/** Settings column A from row 2 down to the last row with a name. */
+const settingNames = (tab) => {
+  const names = tab
+    .getDataRange()
+    .getValues()
+    .slice(1)
+    .map((r) => r[0]);
+  while (names.length && names[names.length - 1] === "") names.pop();
+  return names;
+};
+
+test("under default words other than the code's, every text is in the sheet's words and a second run changes nothing", () => {
+  const ss = new FakeSpreadsheet();
+  const S = otherWordsServer(ss);
+  S.setupSheets();
+  const settings = ss.getSheetByName("Settings");
+  const words = S.sheetWords(S.readSettings_());
+  assert.equal(words.person, "guest");
+  assert.equal(words.staff, "coordinator");
+  assert.equal(words.header, "guest", "the Log and Flags hold no rows, so Header word is set");
+
+  // Column C is in the words the sheet holds after the run, not the code's.
+  const c = columnC(settings).slice(1);
+  const names = settingNames(settings);
+  assert.deepEqual(c.slice(0, names.length), plain(S.settingsDescriptionColumn(names, words)));
+  const at = (name) => c[names.indexOf(name)];
+  const code = plain(S.settingsDescriptions());
+  assert.notEqual(at("Kiosk access code"), code["Kiosk access code"]);
+  assert.notEqual(at("Hours email signature"), code["Hours email signature"]);
+  // The header notes and How to are in them too.
+  assert.deepEqual(
+    notesRow(ss.getSheetByName("Log")),
+    Object.values(plain(S.logHeaderNotes(words.header))),
+  );
+  assert.deepEqual(
+    notesRow(ss.getSheetByName("Flags")),
+    Object.values(plain(S.flagHeaderNotes(words.header))),
+  );
+  assert.deepEqual(columnA(howTo(ss)), trimTail(plain(S.howToRows(words)).map((r) => r.text)));
+
+  const first = JSON.stringify(ss.snapshot());
+  S.setupSheets();
+  assert.equal(JSON.stringify(ss.snapshot()), first, "a second run changes nothing");
+});
+
+test("a What it does sentence naming a person-word header is in the Header word the first run writes", () => {
+  const ss = new FakeSpreadsheet();
+  const S = otherWordsServer(ss);
+  const descriptions = S.settingsDescriptions;
+  S.settingsDescriptions = () =>
+    Object.assign(descriptions(), {
+      "Kiosk contact": "Shown beside the Log's Volunteer Name column.",
+    });
+  S.setupSheets();
+  const settings = ss.getSheetByName("Settings");
+  const names = settingNames(settings);
+  assert.equal(
+    columnC(settings)[names.indexOf("Kiosk contact") + 1],
+    "Shown beside the Log's Guest Name column.",
+  );
+  const first = JSON.stringify(ss.snapshot());
+  S.setupSheets();
+  assert.equal(JSON.stringify(ss.snapshot()), first, "a second run changes nothing");
+});
+
 // ---------------------------------------------------------------------------
 // The volunteer list in this spreadsheet, and the launch date
 
