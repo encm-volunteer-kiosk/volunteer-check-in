@@ -1,6 +1,7 @@
 // Tests for the Hours tab block of apps-script/Logic.js: the table the refresh writes and
 // how it matches the monthly report's counting, the volunteer labels, the state cells and
-// B1's line, the state-cell writes of one hold, the open budget, and the tab's plan.
+// the Hours line in cell B1, the state-cell writes of one hold, the open budget, and the
+// tab's plan.
 // Logic.js is loaded the way Apps Script loads it, one plain script in its own global
 // scope, so results are compared through plain().
 
@@ -824,7 +825,7 @@ test("N1 and O1 are written in the form hoursState reads", () => {
 });
 
 // ---------------------------------------------------------------------------
-// B1's line
+// The Hours line (cell B1)
 
 /** Cells as text from a few named values. */
 const cells = (o) => [o.L ?? "", o.M ?? "", o.N ?? "", o.O ?? "", o.P ?? "", o.Q ?? "built 1"];
@@ -832,7 +833,7 @@ const line = (o) => L.hoursLine(L.hoursState(cells(o)), when);
 const T1 = TABLE_TIME + 60000;
 const W = TABLE_TIME + 120000;
 
-test("B1's table part: not set up, being set up, refreshing, stopped, and whole", () => {
+test("the Hours line's table part (cell B1): not set up, being set up, refreshing, stopped, and whole", () => {
   assert.equal(line({ Q: "" }), "Hours is not set up: run setupReports.");
   assert.equal(
     line({ Q: "building " + TABLE_TIME, M: "complete", L: TABLE_TIME }),
@@ -854,7 +855,7 @@ test("B1's table part: not set up, being set up, refreshing, stopped, and whole"
   assert.equal(line({ M: "complete", L: TABLE_TIME }), "As of 2026-11-13 9:14 AM.");
 });
 
-test("B1's note part for every kind, cause and skip reason", () => {
+test("the Hours line's note part (cell B1) for every kind, cause and skip reason", () => {
   const whole = { M: "complete", L: T1 };
   const note = (n) => line({ ...whole, N: n });
   assert.equal(
@@ -888,7 +889,7 @@ test("B1's note part for every kind, cause and skip reason", () => {
   assert.equal(note("garbage"), "As of 2026-11-13 9:15 AM.");
 });
 
-test("B1's two joins, and the pairs that stay two sentences", () => {
+test("the Hours line's two joins (cell B1), and the pairs that stay two sentences", () => {
   assert.equal(
     line({ M: "complete", L: TABLE_TIME, N: "refreshed|open|" + TABLE_TIME + "|" + W + "|" }),
     "As of 2026-11-13 9:14 AM, refreshed on open.",

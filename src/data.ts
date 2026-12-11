@@ -79,7 +79,7 @@ const names = [
   ["Jordan", "Rivera"],
   ["Marcus", "Green"],
   ["Patricia", "Moore"],
-  ["Angela", "Brooks"],
+  ["Odessa", "Wrenfield"],
   ["Kevin", "Parker"],
   ["Monica", "Harris"],
   ["Samuel", "Clark"],
