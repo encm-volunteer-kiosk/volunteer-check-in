@@ -38,14 +38,14 @@ const FILE_LINK = "https://docs.google.com/spreadsheets/d/" + FILE_ID + "/edit#g
 const SOURCE_HEADER = ["Date", "First name", "Last name", "", "", "Source cell"];
 const SOURCE_ROWS = [
   ["2025-12-02", "Avery", "Quinn", 3, "2025.12", "C3"],
-  ["2025-12-02", "Blake", "Morrow", 2.5, "2025.12", "C4"],
+  ["2025-12-02", "Bram", "Morrow", 2.5, "2025.12", "C4"],
   ["2025-12-02", "Jordan", "Vale", 4, "2025.12", "C5"],
   ["2025-12-04", "Avery", "Quinn", 3, "2025.12", "D3"],
   ["2025-12-04", "Kit", "", 2, "2025.12", "D9"],
   ["2026-01-06", "Casey", "Lindqvist", 3.25, "2026.01", "C3"],
   ["2026-01-06", "casey ", " Lindqvist", 1.5, "2026.01", "C4"],
   ["2026-01-08", "Lee / Max", "Fenn", 4, "2026.01", "D3"],
-  ["2026-02-10", "Blake", "Morrow", 5.15, "2026.02", "C3"],
+  ["2026-02-10", "Bram", "Morrow", 5.15, "2026.02", "C3"],
   ["2026-03-19", "Dana", "Whitcombe", 78, "2026.03", "C7"],
   ["2026-03-21", "Dana", "Whitcombe", 6, "2026.03", "D7"],
   ["2026-04-07", "Ellis", "Navarro", 0.75, "2026.04", "C3"],
@@ -66,7 +66,7 @@ const person = (id, firstName, lastName, token, row) => ({
 });
 const VOLUNTEERS = [
   person("a1", "Avery", "Quinn", "tok-avery", 2),
-  person("b1", "Blake", "Morrow", "tok-blake", 3),
+  person("b1", "Bram", "Morrow", "tok-bram", 3),
   person("d1", "Dana", "Whitcombe", "tok-dana", 4),
   person("e1", "Ellis", "Navarro", "tok-ellis", 5),
   person("j1", "Jordan", "Vale", "tok-jordan-1", 6),
@@ -915,7 +915,7 @@ test("date cells in the source are read in the source spreadsheet's time zone", 
   const rows = (offsets) => [
     SOURCE_HEADER,
     [new Date("2025-12-02T00:00:00" + offsets[0]), "Avery", "Quinn", 3, "2025.12", "C3"],
-    [new Date("2026-05-30T00:00:00" + offsets[1]), "Blake", "Morrow", 2, "2026.05", "E2"],
+    [new Date("2026-05-30T00:00:00" + offsets[1]), "Bram", "Morrow", 2, "2026.05", "E2"],
   ];
   const cases = [
     ["America/Chicago", ["-06:00", "-05:00"]],
@@ -935,7 +935,7 @@ test("date cells in the source are read in the source spreadsheet's time zone", 
     // The source key, and so the Shift ID, is the same whatever the source's zone.
     assert.deepEqual(
       s.sheets["Import ledger"].rows.slice(1, 3).map((r) => r[0]),
-      ["2025-12-02|avery|quinn|1", "2026-05-30|blake|morrow|1"],
+      ["2025-12-02|avery|quinn|1", "2026-05-30|bram|morrow|1"],
       zone,
     );
     assert.equal(log[0]["Shift ID"], "import-" + sha256("2025-12-02|avery|quinn|1").slice(0, 16));
@@ -1166,13 +1166,13 @@ test("the plan marks a matched row whose volunteer has a kiosk shift that day", 
     ["2025-12-03", "Avery", "Quinn", 3, "", ""], // 3: another day
     ["2025-12-02", "Casey", "Lindqvist", 2, "", ""], // 4: unmatched, on a kiosk day
     ["2025-12-02", "Jordan", "Vale", 2, "", ""], // 5: a same-name group
-    ["2025-11-30", "Blake", "Morrow", 2, "", ""], // 6: Blake's kiosk day
+    ["2025-11-30", "Bram", "Morrow", 2, "", ""], // 6: Bram's kiosk day
   ];
   const kioskDays = L.importKioskDays([
     { dateText: "2025-12-02", token: "tok-avery", status: "closed", shiftId: "k-1" },
     { dateText: "2025-12-02", token: "import:casey lindqvist", status: "closed", shiftId: "k-2" },
     { dateText: "2025-12-02", token: "tok-jordan-1", status: "closed", shiftId: "k-3" },
-    { dateText: "2025-11-30", token: "tok-blake", status: "open", shiftId: "" },
+    { dateText: "2025-11-30", token: "tok-bram", status: "open", shiftId: "" },
   ]);
   const p = plan(rows, { kioskDays });
   assert.deepEqual(plain(p.toImport.map((i) => [i.sourceRow, i.sameDay])), [
@@ -1187,7 +1187,7 @@ test("the plan marks a matched row whose volunteer has a kiosk shift that day", 
   assert.equal(s.matched, 3);
   assert.deepEqual(s.sameDayRows, [
     { name: "Avery Quinn", date: "2025-12-02", row: 2 },
-    { name: "Blake Morrow", date: "2025-11-30", row: 6 },
+    { name: "Bram Morrow", date: "2025-11-30", row: 6 },
   ]);
   assert.ok(!JSON.stringify(s).includes("tok-"), "no User Token in the summary");
   // No kioskDays reads as empty.
@@ -1200,12 +1200,12 @@ test("the plan marks a matched row whose volunteer has a kiosk shift that day", 
 test("a same-day row already imported or already on the Log isn't counted as same day", () => {
   const rows = [
     ["2025-12-02", "Avery", "Quinn", 3, "", ""], // 2: same day, in the ledger
-    ["2025-11-30", "Blake", "Morrow", 2, "", ""], // 3: same day, its Shift ID on the Log
+    ["2025-11-30", "Bram", "Morrow", 2, "", ""], // 3: same day, its Shift ID on the Log
     ["2025-12-02", "Avery", "Quinn", 1, "", ""], // 4: same day, to import
   ];
   const kioskDays = L.importKioskDays([
     { dateText: "2025-12-02", token: "tok-avery", status: "closed", shiftId: "k-1" },
-    { dateText: "2025-11-30", token: "tok-blake", status: "closed", shiftId: "k-2" },
+    { dateText: "2025-11-30", token: "tok-bram", status: "closed", shiftId: "k-2" },
   ]);
   const [ledgered, logged] = plan(rows, { kioskDays }).toImport;
   const p = plan(rows, {
@@ -1251,8 +1251,8 @@ test("Flags rows: one per same-day row, beside the unmatched names, in Log row o
     ["2025-12-02", "Casey", "Lindqvist", 2, "", ""], // unmatched, first row
     ["2025-12-02", "Avery", "Quinn", 3, "", ""], // same day
     ["2025-12-03", "Casey", "Lindqvist", 2, "", ""], // unmatched, second row
-    ["2025-12-03", "Blake", "Morrow", 1, "", ""], // matched, not same day
-    ["2025-12-04", "Blake", "Morrow", 4, "", ""], // same day
+    ["2025-12-03", "Bram", "Morrow", 1, "", ""], // matched, not same day
+    ["2025-12-04", "Bram", "Morrow", 4, "", ""], // same day
   ]);
   const items = p.toImport.map((item, i) => ({ ...item, sameDay: [1, 4].includes(i) }));
   const written = items.map((item, i) => ({ item, row: 40 + i }));
@@ -1265,7 +1265,7 @@ test("Flags rows: one per same-day row, beside the unmatched names, in Log row o
     [
       ["Casey Lindqvist", 40],
       ["Avery Quinn", 41],
-      ["Blake Morrow", 44],
+      ["Bram Morrow", 44],
     ],
   );
   assert.deepEqual(rows[1], {
@@ -1316,7 +1316,7 @@ test("Import brings in a same-day row with its alert and a Flags row under the l
     log: [
       LOG_HEADER,
       kioskRow("kiosk-1", "tok-avery", "closed", "2025-12-02"),
-      kioskRow("", "tok-blake", "Open", "2026-02-10 9:00"),
+      kioskRow("", "tok-bram", "Open", "2026-02-10 9:00"),
     ],
     flags: FLAGS_IN_USE,
   });
@@ -1324,7 +1324,7 @@ test("Import brings in a same-day row with its alert and a Flags row under the l
   assert.equal(preview.sameDay, 2);
   assert.deepEqual(preview.sameDayRows, [
     { name: "Avery Quinn", date: "2025-12-02", row: 2 },
-    { name: "Blake Morrow", date: "2026-02-10", row: 10 },
+    { name: "Bram Morrow", date: "2026-02-10", row: 10 },
   ]);
   const reply = plain(s.ctx.adminImportRun("k", FORM));
   assert.equal(reply.imported, 13);
@@ -1338,13 +1338,13 @@ test("Import brings in a same-day row with its alert and a Flags row under the l
   assert.equal(avery["Volunteer Name"], "Avery Quinn");
   assert.equal(avery.Date, "2025-12-02");
   assert.equal(avery["Admin Alerts?"], alert);
-  const blake = log.find((r) => r.Date === "2026-02-10" && r["Shift ID"].startsWith("import-"));
-  assert.equal(blake["Admin Alerts?"], alert);
-  // Blake on 2025-12-02 has no kiosk shift that day.
-  const otherBlake = log.find(
-    (r) => r.Date === "2025-12-02" && r["Volunteer Name"] === "Blake Morrow",
+  const bram = log.find((r) => r.Date === "2026-02-10" && r["Shift ID"].startsWith("import-"));
+  assert.equal(bram["Admin Alerts?"], alert);
+  // Bram on 2025-12-02 has no kiosk shift that day.
+  const otherBram = log.find(
+    (r) => r.Date === "2025-12-02" && r["Volunteer Name"] === "Bram Morrow",
   );
-  assert.equal(otherBlake["Admin Alerts?"], "");
+  assert.equal(otherBram["Admin Alerts?"], "");
   assert.equal(log.filter((r) => r["Admin Alerts?"] === alert).length, 2);
 
   // The new rows start right under the last used Flags row, over the unticked boxes.
@@ -1358,7 +1358,7 @@ test("Import brings in a same-day row with its alert and a Flags row under the l
       ["Kit", 8],
       ["Casey Lindqvist", 9],
       ["Lee / Max Fenn", 11],
-      ["Blake Morrow", 12],
+      ["Bram Morrow", 12],
       ["R. Tamsin", 16],
     ],
   );

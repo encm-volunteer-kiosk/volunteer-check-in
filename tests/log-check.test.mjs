@@ -604,39 +604,39 @@ test("problems come in Log row order, then in the order of the codes", () => {
   );
 });
 
-test("the odd live rows: each gets only what its cells earn", () => {
+test("odd rows: each gets only what its cells earn", () => {
   // Checked out before checking in.
-  const paige = shift({
-    name: "Paige Wise",
-    date: "2026-11-13",
-    recordedIn: at("2026-11-13", "10:00"),
-    statedIn: at("2026-11-13", "10:00"),
-    recordedOut: at("2026-11-13", "09:06"),
-    statedOut: at("2026-11-13", "09:06"),
+  const juno = shift({
+    name: "Juno Quist",
+    date: "2026-11-05",
+    recordedIn: at("2026-11-05", "14:20"),
+    statedIn: at("2026-11-05", "14:20"),
+    recordedOut: at("2026-11-05", "13:47"),
+    statedOut: at("2026-11-05", "13:47"),
     recordedHours: "",
     statedHours: "",
   });
   // A Check-In Recorded cell edited to a bare time.
-  const jessica = shift({
-    name: "Jessica Coughlin",
-    date: "2026-11-13",
-    recordedIn: bareTime(9, 0),
-    statedIn: at("2026-11-13", "09:00"),
-    recordedOut: at("2026-11-13", "11:30"),
-    statedOut: at("2026-11-13", "11:30"),
+  const oren = shift({
+    name: "Oren Talbridge",
+    date: "2026-11-05",
+    recordedIn: bareTime(13, 15),
+    statedIn: at("2026-11-05", "13:15"),
+    recordedOut: at("2026-11-05", "15:45"),
+    statedOut: at("2026-11-05", "15:45"),
   });
   // Notes aren't checked.
   const testing = shift({
     name: "Testing",
-    date: "2026-11-13",
+    date: "2026-11-05",
     notes: "Testing",
-    statedIn: at("2026-11-13", "09:00"),
-    recordedIn: at("2026-11-13", "09:00"),
-    recordedOut: at("2026-11-13", "11:30"),
-    statedOut: at("2026-11-13", "11:30"),
+    statedIn: at("2026-11-05", "13:15"),
+    recordedIn: at("2026-11-05", "13:15"),
+    recordedOut: at("2026-11-05", "15:45"),
+    statedOut: at("2026-11-05", "15:45"),
   });
   assert.deepEqual(
-    found([paige, jessica, testing]).map((p) => [p[0], p[1]]),
+    found([juno, oren, testing]).map((p) => [p[0], p[1]]),
     [
       [2, "out-before-in"],
       [3, "recorded-no-date"],

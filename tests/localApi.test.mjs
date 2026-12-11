@@ -44,8 +44,8 @@ const MIN = 60_000;
 
 // The seed's Jordan Rivera (last four 0142), the local twin (0187), and an invented third
 // Jordan Rivera with no phone on record.
-const J1 = "vol-12";
-const J2 = "vol-25";
+const SEED = "vol-12";
+const TWIN = "vol-25";
 const NO_PHONE = "vol-90";
 
 let copies = 0;
@@ -75,7 +75,7 @@ async function storeWith(open, { noPhoneJordan = false } = {}) {
   // The first copy seeds the store.
   await (await loadApi()).listVolunteers(CODE);
   const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
-  data.volunteers.push(jordan(J2));
+  data.volunteers.push(jordan(TWIN));
   if (noPhoneJordan) data.volunteers.push(jordan(NO_PHONE));
   const arrival = new Date(Date.now() - 60 * MIN).toISOString();
   for (const id of open) {
@@ -100,47 +100,47 @@ async function checkedIn(api, id) {
 }
 
 test("only the tapped member in: no digits checks them out", async () => {
-  const api = await storeWith([J1]);
-  const reply = await api.checkOut(CODE, J1, null, null);
+  const api = await storeWith([SEED]);
+  const reply = await api.checkOut(CODE, SEED, null, null);
   assert.equal(reply.refusal, undefined, JSON.stringify(reply));
-  assert.equal(reply.id, J1);
+  assert.equal(reply.id, SEED);
   assert.equal(reply.minutes, 60);
-  assert.equal(await checkedIn(api, J1), false);
+  assert.equal(await checkedIn(api, SEED), false);
   // Blank digits of any kind are no digits.
   for (const digits of ["", "--"]) {
-    const again = await storeWith([J1]);
-    assert.equal((await again.checkOut(CODE, J1, digits, null)).id, J1, JSON.stringify(digits));
+    const again = await storeWith([SEED]);
+    assert.equal((await again.checkOut(CODE, SEED, digits, null)).id, SEED, JSON.stringify(digits));
   }
 });
 
 test("a check-out without digits gives what the same check-out with the tapped member's digits gives", async () => {
-  const without = await (await storeWith([J1])).checkOut(CODE, J1, null, null);
-  const withDigits = await (await storeWith([J1])).checkOut(CODE, J1, "0142", null);
+  const without = await (await storeWith([SEED])).checkOut(CODE, SEED, null, null);
+  const withDigits = await (await storeWith([SEED])).checkOut(CODE, SEED, "0142", null);
   const shape = (r) => ({ id: r.id, minutes: r.minutes, milestone: r.milestone });
   assert.deepEqual(shape(without), shape(withDigits));
 });
 
 test("both members in: PHONE_NEEDED, and the digits pick the member", async () => {
-  const api = await storeWith([J1, J2]);
-  assert.equal((await api.checkOut(CODE, J1, null, null)).refusal, "PHONE_NEEDED");
-  assert.equal(await checkedIn(api, J1), true);
-  assert.equal(await checkedIn(api, J2), true);
-  assert.equal((await api.checkOut(CODE, J1, "0187", null)).id, J2);
-  assert.equal(await checkedIn(api, J1), true);
+  const api = await storeWith([SEED, TWIN]);
+  assert.equal((await api.checkOut(CODE, SEED, null, null)).refusal, "PHONE_NEEDED");
+  assert.equal(await checkedIn(api, SEED), true);
+  assert.equal(await checkedIn(api, TWIN), true);
+  assert.equal((await api.checkOut(CODE, SEED, "0187", null)).id, TWIN);
+  assert.equal(await checkedIn(api, SEED), true);
 });
 
 test("only the other member in: PHONE_NEEDED, and nobody is checked out", async () => {
-  const api = await storeWith([J2]);
-  assert.equal((await api.checkOut(CODE, J1, null, null)).refusal, "PHONE_NEEDED");
-  assert.equal(await checkedIn(api, J2), true);
+  const api = await storeWith([TWIN]);
+  assert.equal((await api.checkOut(CODE, SEED, null, null)).refusal, "PHONE_NEEDED");
+  assert.equal(await checkedIn(api, TWIN), true);
 });
 
 test("the tapped member has no phone on record and another is in: PHONE_MISSING", async () => {
-  let api = await storeWith([J1, NO_PHONE], { noPhoneJordan: true });
+  let api = await storeWith([SEED, NO_PHONE], { noPhoneJordan: true });
   assert.equal((await api.checkOut(CODE, NO_PHONE, null, null)).refusal, "PHONE_MISSING");
-  api = await storeWith([J1], { noPhoneJordan: true });
+  api = await storeWith([SEED], { noPhoneJordan: true });
   assert.equal((await api.checkOut(CODE, NO_PHONE, null, null)).refusal, "PHONE_MISSING");
-  assert.equal(await checkedIn(api, J1), true);
+  assert.equal(await checkedIn(api, SEED), true);
 });
 
 test("the tapped member has no phone on record and is the only one in: checked out", async () => {
@@ -150,23 +150,23 @@ test("the tapped member has no phone on record and is the only one in: checked o
 
 test("nobody of the name in: NOT_IN", async () => {
   const api = await storeWith([]);
-  assert.equal((await api.checkOut(CODE, J1, null, null)).refusal, "NOT_IN");
+  assert.equal((await api.checkOut(CODE, SEED, null, null)).refusal, "NOT_IN");
 });
 
 test("a shift past the window doesn't count as in", async () => {
-  await storeWith([J1, J2]);
+  await storeWith([SEED, TWIN]);
   // Move the twin's tap 13 hours back, past the 12-hour window.
   const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
-  const twin = data.volunteers.find((v) => v.id === J2);
+  const twin = data.volunteers.find((v) => v.id === TWIN);
   twin.currentCheckInTappedAt = new Date(Date.now() - 13 * 60 * MIN).toISOString();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   const fresh = await loadApi();
-  assert.equal((await fresh.checkOut(CODE, J1, null, null)).id, J1);
+  assert.equal((await fresh.checkOut(CODE, SEED, null, null)).id, SEED);
 });
 
 test("check-in of a shared name still needs digits when nobody of the name is in", async () => {
   const api = await storeWith([]);
-  assert.equal((await api.checkIn(CODE, J1, null, null)).refusal, "PHONE_NEEDED");
+  assert.equal((await api.checkIn(CODE, SEED, null, null)).refusal, "PHONE_NEEDED");
 });
 
 test("a name nobody shares checks out without digits, as before", async () => {
@@ -208,12 +208,12 @@ test("a tapped check-in sent twice makes one event and the second replies replay
 });
 
 test("the local list carries the notice answer, the open Shift ID and window, and no steps", async () => {
-  const api = await storeWith([J1]);
+  const api = await storeWith([SEED]);
   const list = await api.listVolunteers(CODE);
   assert.equal(typeof list.serverNow, "number");
   assert.ok(list.milestones.some((m) => m.id === "hours-50"));
-  const jordan = list.volunteers.find((v) => v.id === J1);
-  assert.equal(jordan.openShiftId, `shift-${J1}`);
+  const jordan = list.volunteers.find((v) => v.id === SEED);
+  assert.equal(jordan.openShiftId, `shift-${SEED}`);
   assert.equal(Date.parse(jordan.openUntil) - Date.parse(jordan.openShiftArrival), 12 * 60 * MIN);
   assert.equal(jordan.checkOutMilestones, null, "local check-outs wait for their reply");
   const jennifer = list.volunteers.find((v) => v.id === "vol-3");
@@ -265,14 +265,14 @@ test("an hours request is recorded once; a repeat while it is open writes nothin
 
 test("an hours request picks the volunteer by the check-in rule", async () => {
   const api = await storeWith([]);
-  assert.equal((await api.requestHours(CODE, J1, null)).refusal, "PHONE_NEEDED");
-  assert.equal((await api.requestHours(CODE, J1, "9999")).refusal, "PHONE_WRONG");
+  assert.equal((await api.requestHours(CODE, SEED, null)).refusal, "PHONE_NEEDED");
+  assert.equal((await api.requestHours(CODE, SEED, "9999")).refusal, "PHONE_WRONG");
   // The digits pick the member, as for a check-in.
-  assert.equal(await api.requestHours(CODE, J1, "0187"), true);
-  assert.deepEqual(api.hoursRequestsOpen(), [J2]);
+  assert.equal(await api.requestHours(CODE, SEED, "0187"), true);
+  assert.deepEqual(api.hoursRequestsOpen(), [TWIN]);
   assert.equal((await api.requestHours(CODE, "nobody", null)).refusal, "NOT_FOUND");
   assert.equal((await api.requestHours("short", "vol-1", null)).refusal, "ACCESS");
-  assert.deepEqual(api.hoursRequestsOpen(), [J2]);
+  assert.deepEqual(api.hoursRequestsOpen(), [TWIN]);
 });
 
 // ---------------------------------------------------------------------------------------
@@ -363,21 +363,21 @@ test("a Change refuses in the server's order", async () => {
 
 test("a Change of a shared name follows the check-out's rule for who it is", async () => {
   // Both in: digits are needed; the twin's digits name the twin, whose row isn't the one shown.
-  const api = await storeWith([J1, J2]);
-  const { start, tapped } = storedOpen(J1);
+  const api = await storeWith([SEED, TWIN]);
+  const { start, tapped } = storedOpen(SEED);
   const earlier = new Date(Date.parse(tapped) - 5 * MIN).toISOString();
-  const send = (digits) => api.changeArrival(CODE, J1, digits, `shift-${J1}`, start, earlier);
+  const send = (digits) => api.changeArrival(CODE, SEED, digits, `shift-${SEED}`, start, earlier);
   assert.equal((await send(null)).refusal, "PHONE_NEEDED");
   assert.equal((await send("0187")).refusal, "ARRIVAL_ROW_CHANGED");
   assert.equal((await send("0142")).changed, true);
   // Only the tapped member in: no digits needed.
-  const alone = await storeWith([J1]);
-  const own = storedOpen(J1);
+  const alone = await storeWith([SEED]);
+  const own = storedOpen(SEED);
   const reply = await alone.changeArrival(
     CODE,
-    J1,
+    SEED,
     null,
-    `shift-${J1}`,
+    `shift-${SEED}`,
     own.start,
     new Date(Date.parse(own.tapped) - 5 * MIN).toISOString(),
   );

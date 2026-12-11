@@ -528,7 +528,7 @@ test("a Flags tab with a staff column and no Reviewed By gets nothing overwritte
     "Source",
     "Log Row",
   ];
-  const row = ["2026-11-12", "Sam Lee", "s-1", "Andrea", "arrival differs by 24 min"];
+  const row = ["2026-11-12", "Sam Lee", "s-1", "Marisol", "arrival differs by 24 min"];
   const flags = sheetWith(ss, "Flags", [header, row]);
   const S = server(ss);
   S.setupSheets();
@@ -1103,7 +1103,7 @@ test("on a new spreadsheet every Log and Flags header gets exactly its kiosk not
 test("header notes: staff notes are never written, a deleted note comes back, a moved column keeps its note", () => {
   const ss = new FakeSpreadsheet();
   const log = sheetWith(ss, "Log", [LOG_HEADERS]);
-  const staffNote = "Andrea: check this one\nevery Friday.";
+  const staffNote = "Marisol: check this one\nevery Friday.";
   log.notes.set("1,1", staffNote);
   const S = server(ss);
   S.setupSheets();

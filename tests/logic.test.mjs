@@ -2061,7 +2061,7 @@ const addShift = (fields) =>
   );
 
 test("decideAddShift writes a closed row with stated times only and the initials", () => {
-  const d = addShift({ note: " emailed Andrea " });
+  const d = addShift({ note: " emailed Marisol " });
   assert.equal(d.hours, 1.5);
   assert.deepEqual(d.cells, {
     [H.date]: TODAY,
@@ -2070,7 +2070,7 @@ test("decideAddShift writes a closed row with stated times only and the initials
     [H.statedIn]: at("08:00"),
     [H.statedOut]: at("09:30"),
     [H.statedHours]: 1.5,
-    [H.notes]: "emailed Andrea",
+    [H.notes]: "emailed Marisol",
     [H.token]: TOKEN,
     [H.status]: "closed",
     [H.inBy]: "JP",

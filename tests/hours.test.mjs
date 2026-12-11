@@ -744,31 +744,31 @@ test("Shift labels on the large mixed fixture: one per row, distinct under every
 // ---------------------------------------------------------------------------
 // The state cells
 
-const T0 = at("2026-11-13", "09:14");
+const TABLE_TIME = at("2026-11-13", "09:14");
 const DIGEST = "sha256:" + "a".repeat(64);
 
 test("hoursState reads each cell in its form and anything else as unknown", () => {
   const s = plain(
     L.hoursState([
-      String(T0),
+      String(TABLE_TIME),
       "writing 123",
-      "refreshed|menu|" + T0 + "|" + (T0 + 5) + "|",
+      "refreshed|menu|" + TABLE_TIME + "|" + (TABLE_TIME + 5) + "|",
       "1|2|3|40",
       DIGEST,
       "built 77",
     ]),
   );
   assert.deepEqual(s, {
-    tableTime: T0,
+    tableTime: TABLE_TIME,
     table: { kind: "writing", ms: 123 },
-    note: { kind: "refreshed", cause: "menu", t: T0, w: T0 + 5, message: "" },
+    note: { kind: "refreshed", cause: "menu", t: TABLE_TIME, w: TABLE_TIME + 5, message: "" },
     lastWrite: { readMs: 1, workMs: 2, writeMs: 3, rows: 40 },
     digest: DIGEST,
     build: { kind: "built", ms: 77 },
   });
   // Digits read as digits whether text or a number.
-  assert.equal(L.hoursState([T0]).tableTime, T0);
-  assert.equal(L.hoursState([" " + T0 + " "]).tableTime, T0);
+  assert.equal(L.hoursState([TABLE_TIME]).tableTime, TABLE_TIME);
+  assert.equal(L.hoursState([" " + TABLE_TIME + " "]).tableTime, TABLE_TIME);
   assert.deepEqual(plain(L.hoursState(["", "stopped"]).table), { kind: "stopped", ms: null });
   assert.deepEqual(plain(L.hoursState(["", "stopped 9"]).table), { kind: "stopped", ms: 9 });
   assert.deepEqual(plain(L.hoursState(["", "complete"]).table), { kind: "complete" });
@@ -829,48 +829,48 @@ test("N1 and O1 are written in the form hoursState reads", () => {
 /** Cells as text from a few named values. */
 const cells = (o) => [o.L ?? "", o.M ?? "", o.N ?? "", o.O ?? "", o.P ?? "", o.Q ?? "built 1"];
 const line = (o) => L.hoursLine(L.hoursState(cells(o)), when);
-const T1 = T0 + 60000;
-const W = T0 + 120000;
+const T1 = TABLE_TIME + 60000;
+const W = TABLE_TIME + 120000;
 
 test("B1's table part: not set up, being set up, refreshing, stopped, and whole", () => {
   assert.equal(line({ Q: "" }), "Hours is not set up: run setupReports.");
   assert.equal(
-    line({ Q: "building " + T0, M: "complete", L: T0 }),
+    line({ Q: "building " + TABLE_TIME, M: "complete", L: TABLE_TIME }),
     "Hours is being set up by setupReports since 2026-11-13 9:14 AM; if this stays over 5 minutes, run setupReports again.",
   );
   assert.equal(
-    line({ M: "writing " + T0, L: T0 }),
+    line({ M: "writing " + TABLE_TIME, L: TABLE_TIME }),
     "Refreshing since 2026-11-13 9:14 AM. If this stays over 5 minutes, use Kiosk admin > Refresh Hours.",
   );
   assert.equal(
-    line({ M: "stopped " + T0, L: T0 }),
+    line({ M: "stopped " + TABLE_TIME, L: TABLE_TIME }),
     "A refresh at 2026-11-13 9:14 AM stopped part way, so the tables may be incomplete: use Kiosk admin > Refresh Hours.",
   );
   const noTime =
     "A refresh stopped part way, so the tables may be incomplete: use Kiosk admin > Refresh Hours.";
-  assert.equal(line({ M: "stopped", L: T0 }), noTime);
-  assert.equal(line({ M: "", L: T0 }), noTime);
+  assert.equal(line({ M: "stopped", L: TABLE_TIME }), noTime);
+  assert.equal(line({ M: "", L: TABLE_TIME }), noTime);
   assert.equal(line({ M: "complete", L: "" }), noTime);
-  assert.equal(line({ M: "complete", L: T0 }), "As of 2026-11-13 9:14 AM.");
+  assert.equal(line({ M: "complete", L: TABLE_TIME }), "As of 2026-11-13 9:14 AM.");
 });
 
 test("B1's note part for every kind, cause and skip reason", () => {
   const whole = { M: "complete", L: T1 };
   const note = (n) => line({ ...whole, N: n });
   assert.equal(
-    note("refreshed|nightly|" + T0 + "|" + W + "|"),
+    note("refreshed|nightly|" + TABLE_TIME + "|" + W + "|"),
     "As of 2026-11-13 9:15 AM. Refreshed nightly at 2026-11-13 9:14 AM.",
   );
   assert.equal(
-    note("failed-read|menu|" + T0 + "|" + W + "|Log column missing"),
+    note("failed-read|menu|" + TABLE_TIME + "|" + W + "|Log column missing"),
     "As of 2026-11-13 9:15 AM. The refresh from the menu at 2026-11-13 9:14 AM failed before writing: Log column missing.",
   );
   assert.equal(
-    note("failed-write|setupReports|" + T0 + "|" + W + "|Service error."),
+    note("failed-write|setupReports|" + TABLE_TIME + "|" + W + "|Service error."),
     "As of 2026-11-13 9:15 AM. The refresh by setupReports at 2026-11-13 9:14 AM failed part way: Service error.",
   );
   assert.equal(
-    note("failed-read|open|" + T0 + "|" + W + "|"),
+    note("failed-read|open|" + TABLE_TIME + "|" + W + "|"),
     "As of 2026-11-13 9:15 AM. The refresh on open at 2026-11-13 9:14 AM failed before writing.",
   );
   assert.equal(
@@ -878,11 +878,11 @@ test("B1's note part for every kind, cause and skip reason", () => {
     "As of 2026-11-13 9:15 AM. Not refreshed on open at 2026-11-13 9:16 AM: use Kiosk admin > Refresh Hours for newer taps.",
   );
   assert.equal(
-    note("open-skipped|open|" + T0 + "|" + W + "|too-big"),
+    note("open-skipped|open|" + TABLE_TIME + "|" + W + "|too-big"),
     "As of 2026-11-13 9:15 AM. Not refreshed on open at 2026-11-13 9:16 AM (the Log is too big to refresh on open now): use Kiosk admin > Refresh Hours for newer taps.",
   );
   assert.equal(
-    note("open-skipped|open|" + T0 + "|" + W + "|no-timing"),
+    note("open-skipped|open|" + TABLE_TIME + "|" + W + "|no-timing"),
     "As of 2026-11-13 9:15 AM. Not refreshed on open at 2026-11-13 9:16 AM (no write timing yet): use Kiosk admin > Refresh Hours for newer taps.",
   );
   assert.equal(note("garbage"), "As of 2026-11-13 9:15 AM.");
@@ -890,36 +890,53 @@ test("B1's note part for every kind, cause and skip reason", () => {
 
 test("B1's two joins, and the pairs that stay two sentences", () => {
   assert.equal(
-    line({ M: "complete", L: T0, N: "refreshed|open|" + T0 + "|" + W + "|" }),
+    line({ M: "complete", L: TABLE_TIME, N: "refreshed|open|" + TABLE_TIME + "|" + W + "|" }),
     "As of 2026-11-13 9:14 AM, refreshed on open.",
   );
   assert.equal(
-    line({ M: "stopped " + T0, L: T0 - 1, N: "failed-write|menu|" + T0 + "|" + W + "|Boom" }),
+    line({
+      M: "stopped " + TABLE_TIME,
+      L: TABLE_TIME - 1,
+      N: "failed-write|menu|" + TABLE_TIME + "|" + W + "|Boom",
+    }),
     "The refresh from the menu at 2026-11-13 9:14 AM failed part way: Boom. The tables may be incomplete: use Kiosk admin > Refresh Hours.",
   );
   // Refreshed at another time than L1: two sentences.
   assert.equal(
-    line({ M: "complete", L: T1, N: "refreshed|menu|" + T0 + "|" + W + "|" }),
+    line({ M: "complete", L: T1, N: "refreshed|menu|" + TABLE_TIME + "|" + W + "|" }),
     "As of 2026-11-13 9:15 AM. Refreshed from the menu at 2026-11-13 9:14 AM.",
   );
   // M1 stopped t with a later failed-read note gives both sentences.
   assert.equal(
-    line({ M: "stopped " + T0, L: T0 - 1, N: "failed-read|menu|" + T1 + "|" + W + "|Busy" }),
+    line({
+      M: "stopped " + TABLE_TIME,
+      L: TABLE_TIME - 1,
+      N: "failed-read|menu|" + T1 + "|" + W + "|Busy",
+    }),
     "A refresh at 2026-11-13 9:14 AM stopped part way, so the tables may be incomplete: use Kiosk admin > Refresh Hours. The refresh from the menu at 2026-11-13 9:15 AM failed before writing: Busy.",
   );
   // A failed-write note whose time isn't M1's: two sentences.
   assert.equal(
-    line({ M: "stopped " + T1, L: T0, N: "failed-write|nightly|" + T0 + "|" + W + "|Boom" }),
+    line({
+      M: "stopped " + T1,
+      L: TABLE_TIME,
+      N: "failed-write|nightly|" + TABLE_TIME + "|" + W + "|Boom",
+    }),
     "A refresh at 2026-11-13 9:15 AM stopped part way, so the tables may be incomplete: use Kiosk admin > Refresh Hours. The refresh nightly at 2026-11-13 9:14 AM failed part way: Boom.",
   );
   // A refreshed note doesn't join a table that isn't whole.
   assert.equal(
-    line({ M: "writing " + T1, L: T0, N: "refreshed|menu|" + T0 + "|" + W + "|" }),
+    line({ M: "writing " + T1, L: TABLE_TIME, N: "refreshed|menu|" + TABLE_TIME + "|" + W + "|" }),
     "Refreshing since 2026-11-13 9:15 AM. If this stays over 5 minutes, use Kiosk admin > Refresh Hours. Refreshed from the menu at 2026-11-13 9:14 AM.",
   );
   // Being set up keeps its table part whatever the note.
   assert.match(
-    line({ Q: "building " + T0, M: "complete", L: T0, N: "refreshed|menu|" + T0 + "|" + W + "|" }),
+    line({
+      Q: "building " + TABLE_TIME,
+      M: "complete",
+      L: TABLE_TIME,
+      N: "refreshed|menu|" + TABLE_TIME + "|" + W + "|",
+    }),
     /^Hours is being set up by setupReports since .*\. Refreshed from the menu at /,
   );
 });
@@ -945,10 +962,10 @@ const next = (o, run, outcome) =>
   plain(L.hoursNextState(state(o), { ...RUN, ...run }, outcome || { kind: "read" }));
 
 test("settle on entry: writing t becomes stopped t, an unknown M1 stopped, first; a held hold isn't settled again", () => {
-  const r = next({ M: "writing 55", L: T0 });
+  const r = next({ M: "writing 55", L: TABLE_TIME });
   assert.deepEqual(r.steps[0], { op: "set", cell: "M1", value: "stopped 55" });
   assert.equal(r.decision, "write");
-  const u = next({ M: "garbage", L: T0 });
+  const u = next({ M: "garbage", L: TABLE_TIME });
   assert.deepEqual(u.steps[0], { op: "set", cell: "M1", value: "stopped" });
   for (const outcome of [
     { kind: "failed", message: "x" },
@@ -962,14 +979,14 @@ test("settle on entry: writing t becomes stopped t, an unknown M1 stopped, first
     });
   }
   // A whole table needs no settling.
-  assert.deepEqual(next({ M: "complete", L: T0 }).steps[0], {
+  assert.deepEqual(next({ M: "complete", L: TABLE_TIME }).steps[0], {
     op: "set",
     cell: "M1",
     value: "writing " + T1,
   });
   // Held: this hold settled already, and M1's "writing" is its own.
   const held = next(
-    { M: "writing " + T1, L: T0 },
+    { M: "writing " + T1, L: TABLE_TIME },
     { held: true, markWritten: true, cause: "setupReports" },
   );
   assert.ok(!sets(held).includes("M1=stopped " + T1));
@@ -1007,7 +1024,7 @@ test("ordered by read time: a whole table at L1 >= T means no state cell, for a 
 });
 
 test("whole only after flush: writing and its flush come before the first table change, complete last after the next flush", () => {
-  const r = next({ M: "complete", L: T0, N: "refreshed|nightly|1|2|" });
+  const r = next({ M: "complete", L: TABLE_TIME, N: "refreshed|nightly|1|2|" });
   assert.equal(r.decision, "write");
   assert.deepEqual(ops(r), [
     "set M1",
@@ -1035,11 +1052,11 @@ test("whole only after flush: writing and its flush come before the first table 
     "M1=complete",
   ]);
   // No rows: A2:J2 is cleared after the setValues and before the trim.
-  const empty = ops(next({ M: "complete", L: T0 }, { rows: 0 }));
+  const empty = ops(next({ M: "complete", L: TABLE_TIME }, { rows: 0 }));
   assert.deepEqual(empty.slice(3, 8), ["grow", "values", "clear", "trim", "counts"]);
   // setupReports' own mark is already in M1: no second writing.
   const s = next(
-    { M: "writing 40", L: T0, Q: "built 40" },
+    { M: "writing 40", L: TABLE_TIME, Q: "built 40" },
     { cause: "setupReports", mark: 40, held: true, markWritten: true },
   );
   assert.deepEqual(ops(s).slice(0, 3), ["render", "flush", "grow"]);
@@ -1053,7 +1070,7 @@ test("whole only after flush: writing and its flush come before the first table 
     { kind: "setup-built" },
   ]) {
     assert.ok(
-      !sets(next({ M: "stopped 1", L: T0 }, {}, outcome)).includes("M1=complete"),
+      !sets(next({ M: "stopped 1", L: TABLE_TIME }, {}, outcome)).includes("M1=complete"),
       outcome.kind,
     );
   }
@@ -1080,7 +1097,11 @@ test("a throw after the mark is in M1 leaves it stopped with a failed-write note
     "The refresh from the menu at 2026-11-13 9:15 AM failed part way: Boom. The tables may be incomplete: use Kiosk admin > Refresh Hours.",
   );
   // A throw in the read: the hold settles and writes a failed-read note.
-  const r = next({ M: "writing 9", L: T0 }, {}, { kind: "failed", message: "Log column missing" });
+  const r = next(
+    { M: "writing 9", L: TABLE_TIME },
+    {},
+    { kind: "failed", message: "Log column missing" },
+  );
   assert.equal(r.decision, "failed-read");
   assert.deepEqual(sets(r), [
     "M1=stopped 9",
@@ -1106,15 +1127,19 @@ test("a throw after the mark is in M1 leaves it stopped with a failed-write note
 test("one note per run, replacing N1 with no comparison", () => {
   const newer = "refreshed|nightly|" + (W + 99999) + "|" + (W + 99999) + "|";
   const cases = [
-    [{ M: "complete", L: T0, N: newer }, {}, { kind: "read" }],
-    [{ M: "stopped 1", L: T0, N: newer }, {}, { kind: "failed", message: "x" }],
-    [{ M: "complete", L: T0, N: newer }, { cause: "open", budget: "too-big" }, { kind: "read" }],
+    [{ M: "complete", L: TABLE_TIME, N: newer }, {}, { kind: "read" }],
+    [{ M: "stopped 1", L: TABLE_TIME, N: newer }, {}, { kind: "failed", message: "x" }],
     [
-      { M: "complete", L: T0, N: newer, P: DIGEST },
+      { M: "complete", L: TABLE_TIME, N: newer },
+      { cause: "open", budget: "too-big" },
+      { kind: "read" },
+    ],
+    [
+      { M: "complete", L: TABLE_TIME, N: newer, P: DIGEST },
       { cause: "open", budget: "ok" },
       { kind: "read" },
     ],
-    [{ M: "complete", L: T0, N: newer }, { cause: "open" }, { kind: "note-only" }],
+    [{ M: "complete", L: TABLE_TIME, N: newer }, { cause: "open" }, { kind: "note-only" }],
   ];
   for (const [o, run, outcome] of cases) {
     const r = next(o, run, outcome);
@@ -1123,11 +1148,11 @@ test("one note per run, replacing N1 with no comparison", () => {
 });
 
 test("on open: a note only when over budget, L1 moved when the digest is unchanged, and never that from the menu or nightly", () => {
-  const b = next({ M: "complete", L: T0 }, { cause: "open", budget: "too-big" });
+  const b = next({ M: "complete", L: TABLE_TIME }, { cause: "open", budget: "too-big" });
   assert.equal(b.decision, "skipped");
   assert.deepEqual(sets(b), ["N1=open-skipped|open|" + T1 + "|" + W + "|too-big"]);
   assert.equal(
-    next({ M: "complete", L: T0 }, { cause: "open", budget: "no-timing" }).decision,
+    next({ M: "complete", L: TABLE_TIME }, { cause: "open", budget: "no-timing" }).decision,
     "skipped",
   );
   // A newer table in comes before the budget.
@@ -1135,23 +1160,29 @@ test("on open: a note only when over budget, L1 moved when the digest is unchang
     next({ M: "complete", L: T1 }, { cause: "open", budget: "too-big" }).decision,
     "newer-in",
   );
-  const c = next({ M: "complete", L: T0, P: DIGEST }, { cause: "open", budget: "ok" });
+  const c = next({ M: "complete", L: TABLE_TIME, P: DIGEST }, { cause: "open", budget: "ok" });
   assert.equal(c.decision, "unchanged");
   assert.deepEqual(sets(c), ["L1=" + T1, "N1=refreshed|open|" + T1 + "|" + W + "|"]);
   assert.deepEqual(ops(c), ["set L1", "set N1", "render", "flush"]);
   // Digest equal but the table isn't whole: a full write.
   assert.equal(
-    next({ M: "stopped 3", L: T0, P: DIGEST }, { cause: "open", budget: "ok" }).decision,
+    next({ M: "stopped 3", L: TABLE_TIME, P: DIGEST }, { cause: "open", budget: "ok" }).decision,
     "write",
   );
   // A changed digest: a full write.
   assert.equal(
-    next({ M: "complete", L: T0, P: "sha256:" + "b".repeat(64) }, { cause: "open", budget: "ok" })
-      .decision,
+    next(
+      { M: "complete", L: TABLE_TIME, P: "sha256:" + "b".repeat(64) },
+      { cause: "open", budget: "ok" },
+    ).decision,
     "write",
   );
   for (const cause of ["menu", "nightly"]) {
-    assert.equal(next({ M: "complete", L: T0, P: DIGEST }, { cause }).decision, "write", cause);
+    assert.equal(
+      next({ M: "complete", L: TABLE_TIME, P: DIGEST }, { cause }).decision,
+      "write",
+      cause,
+    );
   }
   const n = next({ M: "writing 4", L: T1 + 50 }, { cause: "open" }, { kind: "note-only" });
   assert.deepEqual(sets(n), ["M1=stopped 4", "N1=open-skipped|open|" + W + "|" + W + "|note-only"]);
@@ -1159,7 +1190,7 @@ test("on open: a note only when over budget, L1 moved when the digest is unchang
 
 test("setupReports' state writes: building and writing S together, then built", () => {
   const s = next(
-    { M: "complete", L: T0, Q: "built 3" },
+    { M: "complete", L: TABLE_TIME, Q: "built 3" },
     { cause: "setupReports", mark: 40 },
     { kind: "setup-start" },
   );
@@ -1182,11 +1213,11 @@ test("every hold ends with a render then a flush, and every state write is rende
     { kind: "setup-built" },
   ];
   const states = [
-    { M: "complete", L: T0 },
+    { M: "complete", L: TABLE_TIME },
     { M: "complete", L: T1 },
     { M: "writing 7" },
     { M: "" },
-    { M: "complete", L: T0, P: DIGEST },
+    { M: "complete", L: TABLE_TIME, P: DIGEST },
   ];
   const runs = [
     {},

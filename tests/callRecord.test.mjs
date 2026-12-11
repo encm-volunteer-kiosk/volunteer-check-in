@@ -7,9 +7,9 @@ import assert from "node:assert/strict";
 import { callLog, recorded } from "../src/callRecord.ts";
 import { ATTEMPT_MS } from "../src/saveQueue.ts";
 
-const T0 = Date.parse("2026-11-17T16:00:00Z");
+const START = Date.parse("2026-11-17T16:00:00Z");
 
-function clock(start = T0) {
+function clock(start = START) {
   let now = start;
   return {
     now: () => now,
@@ -41,9 +41,9 @@ test("a call waits from its start until it settles; a reply is the latest reply"
   const log = callLog(c.now);
   const call = log.start();
   c.add(3_000);
-  assert.deepEqual(log.read(), { latestReply: null, latestEnded: null, waiting: [T0] });
+  assert.deepEqual(log.read(), { latestReply: null, latestEnded: null, waiting: [START] });
   log.replied(call);
-  assert.deepEqual(log.read(), { latestReply: T0 + 3_000, latestEnded: null, waiting: [] });
+  assert.deepEqual(log.read(), { latestReply: START + 3_000, latestEnded: null, waiting: [] });
 });
 
 test("a refusal and BUSY are replies: the server was reached", async () => {
@@ -53,7 +53,7 @@ test("a refusal and BUSY are replies: the server was reached", async () => {
   assert.equal(refused.refusal, "NOT_IN");
   c.add(1_000);
   await recorded(log, async () => ({ refusal: "BUSY", message: "y" }));
-  assert.deepEqual(log.read(), { latestReply: T0 + 1_000, latestEnded: null, waiting: [] });
+  assert.deepEqual(log.read(), { latestReply: START + 1_000, latestEnded: null, waiting: [] });
 });
 
 test("a failure and an unreadable reply end a call without a reply, and the error still reaches the caller", async () => {
@@ -67,13 +67,13 @@ test("a failure and an unreadable reply end a call without a reply, and the erro
     }),
     /network/,
   );
-  assert.deepEqual(log.read(), { latestReply: T0, latestEnded: T0 + 2_000, waiting: [] });
+  assert.deepEqual(log.read(), { latestReply: START, latestEnded: START + 2_000, waiting: [] });
   // The page's run() rejects a reply it can't read: the same as a failure.
   c.add(2_000);
   await assert.rejects(
     recorded(log, () => Promise.reject(new Error("Unexpected reply from the server"))),
   );
-  assert.equal(log.read().latestEnded, T0 + 4_000);
+  assert.equal(log.read().latestEnded, START + 4_000);
   // A call that throws before it returns a promise is a failure too.
   c.add(1_000);
   await assert.rejects(
@@ -81,7 +81,7 @@ test("a failure and an unreadable reply end a call without a reply, and the erro
       throw new Error("no runner");
     }),
   );
-  assert.equal(log.read().latestEnded, T0 + 5_000);
+  assert.equal(log.read().latestEnded, START + 5_000);
   assert.deepEqual(log.read().waiting, []);
 });
 
@@ -90,12 +90,12 @@ test("a call that never settles ends at its start + ATTEMPT_MS, worked out when 
   const log = callLog(c.now);
   log.start();
   c.add(ATTEMPT_MS - 1);
-  assert.deepEqual(log.read(), { latestReply: null, latestEnded: null, waiting: [T0] });
+  assert.deepEqual(log.read(), { latestReply: null, latestEnded: null, waiting: [START] });
   c.add(1);
-  assert.deepEqual(log.read(), { latestReply: null, latestEnded: T0 + ATTEMPT_MS, waiting: [] });
+  assert.deepEqual(log.read(), { latestReply: null, latestEnded: START + ATTEMPT_MS, waiting: [] });
   // Read much later, it still ended at start + ATTEMPT_MS, not at the read.
   c.add(10 * 60_000);
-  assert.equal(log.read().latestEnded, T0 + ATTEMPT_MS);
+  assert.equal(log.read().latestEnded, START + ATTEMPT_MS);
 });
 
 test("a reply after ATTEMPT_MS still counts as the latest reply when it comes", () => {
@@ -105,8 +105,8 @@ test("a reply after ATTEMPT_MS still counts as the latest reply when it comes", 
   c.add(ATTEMPT_MS + 5_000);
   log.replied(call);
   assert.deepEqual(log.read(), {
-    latestReply: T0 + ATTEMPT_MS + 5_000,
-    latestEnded: T0 + ATTEMPT_MS,
+    latestReply: START + ATTEMPT_MS + 5_000,
+    latestEnded: START + ATTEMPT_MS,
     waiting: [],
   });
 });
@@ -122,8 +122,8 @@ test("a late reply with nobody reading in between still records the call's end a
   c.add(ATTEMPT_MS);
   log.replied(hung);
   const r = log.read();
-  assert.equal(r.latestEnded, T0 + ATTEMPT_MS);
-  assert.equal(r.latestReply, T0 + 22_000 + ATTEMPT_MS);
+  assert.equal(r.latestEnded, START + ATTEMPT_MS);
+  assert.equal(r.latestReply, START + 22_000 + ATTEMPT_MS);
 });
 
 test("several calls: only those still inside ATTEMPT_MS are waiting", async () => {
@@ -134,28 +134,28 @@ test("several calls: only those still inside ATTEMPT_MS are waiting", async () =
   const first = recorded(log, () => a.promise);
   c.add(4_000);
   const second = recorded(log, () => b.promise);
-  assert.deepEqual(log.read().waiting, [T0, T0 + 4_000]);
+  assert.deepEqual(log.read().waiting, [START, START + 4_000]);
   c.add(ATTEMPT_MS - 2_000);
-  assert.deepEqual(log.read().waiting, [T0 + 4_000]);
-  assert.equal(log.read().latestEnded, T0 + ATTEMPT_MS);
+  assert.deepEqual(log.read().waiting, [START + 4_000]);
+  assert.equal(log.read().latestEnded, START + ATTEMPT_MS);
   b.resolve("late but inside");
   await second;
   assert.deepEqual(log.read().waiting, []);
-  assert.equal(log.read().latestReply, T0 + ATTEMPT_MS + 2_000);
+  assert.equal(log.read().latestReply, START + ATTEMPT_MS + 2_000);
   // The first, already counted as ended, answers at last.
   c.add(10_000);
   a.resolve("very late");
   await first;
   await settle();
-  assert.equal(log.read().latestReply, T0 + ATTEMPT_MS + 12_000);
-  assert.equal(log.read().latestEnded, T0 + ATTEMPT_MS);
+  assert.equal(log.read().latestReply, START + ATTEMPT_MS + 12_000);
+  assert.equal(log.read().latestEnded, START + ATTEMPT_MS);
 });
 
 test("the latest reply follows the clock when it is set back", () => {
   const c = clock();
   const log = callLog(c.now);
   log.replied(log.start());
-  c.set(T0 - 3_600_000);
+  c.set(START - 3_600_000);
   log.replied(log.start());
-  assert.equal(log.read().latestReply, T0 - 3_600_000);
+  assert.equal(log.read().latestReply, START - 3_600_000);
 });
