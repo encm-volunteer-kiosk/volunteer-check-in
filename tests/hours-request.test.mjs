@@ -981,9 +981,9 @@ test("the record step's changes for each outcome of a send", () => {
     result: "sent",
   });
   assert.deepEqual(plain(L.hoursRequestRecordChanges("sent", "", 0, at)).request.Reason, "");
-  assert.deepEqual(plain(L.hoursRequestRecordChanges("failed", "Bad to: a@b.org", 0, at)), {
+  assert.deepEqual(plain(L.hoursRequestRecordChanges("failed", "Bad to: a@b.example.org", 0, at)), {
     request: { Status: "held", Reason: "The send failed: Bad to: [address]", "Done at": at },
-    result: "failed: Bad to: a@b.org",
+    result: "failed: Bad to: a@b.example.org",
   });
   const back = { Status: "waiting", Reason: "", "Done at": "", "Done by": "", "Send ID": "" };
   assert.deepEqual(plain(L.hoursRequestRecordChanges("late", "", 0, at)), {

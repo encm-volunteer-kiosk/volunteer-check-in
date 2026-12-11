@@ -127,7 +127,7 @@ export function wordText(text: string, words?: Words): string {
         word = words.person;
         wordArticle = words.personArticle;
       } else {
-        // "a volunteer coordinator" is ENCM's other name for staff.
+        // "a volunteer coordinator" is another name for staff.
         word = /s$/.test(noun) ? words.staff + "s" : words.staff;
         wordArticle = words.staffArticle;
       }

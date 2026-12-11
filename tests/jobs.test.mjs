@@ -555,10 +555,18 @@ test("parseFlagsEmailOn: On in any case, everything else off", () => {
 test("parseEmailAddresses splits on commas, semicolons, spaces and new lines", () => {
   assert.deepEqual(
     plain(
-      L.parseEmailAddresses("a@example.org, b@example.org;c@example.org\nd@example.org  e@x.co"),
+      L.parseEmailAddresses(
+        "a@example.org, b@example.org;c@example.org\nd@example.org  e@x.example.com",
+      ),
     ),
     {
-      valid: ["a@example.org", "b@example.org", "c@example.org", "d@example.org", "e@x.co"],
+      valid: [
+        "a@example.org",
+        "b@example.org",
+        "c@example.org",
+        "d@example.org",
+        "e@x.example.com",
+      ],
       invalid: [],
     },
   );
