@@ -441,10 +441,11 @@ test("no-check-in: not raised on a row the kiosk already alerted, an import row 
 
 test("out-before-in: either pair, with both times read, named with the clock", () => {
   const both = shift({
-    recordedIn: at("2026-11-12", "10:00"),
-    statedIn: at("2026-11-12", "10:00"),
-    recordedOut: at("2026-11-12", "09:06"),
-    statedOut: at("2026-11-12", "09:06"),
+    date: "2026-11-09",
+    recordedIn: at("2026-11-09", "15:40"),
+    statedIn: at("2026-11-09", "15:40"),
+    recordedOut: at("2026-11-09", "14:55"),
+    statedOut: at("2026-11-09", "14:55"),
     recordedHours: "",
     statedHours: "",
   });
@@ -452,7 +453,7 @@ test("out-before-in: either pair, with both times read, named with the clock", (
     [
       2,
       "out-before-in",
-      "Check-out before check-in: recorded in 10:00 AM, out 9:06 AM; stated in 10:00 AM, out 9:06 AM",
+      "Check-out before check-in: recorded in 3:40 PM, out 2:55 PM; stated in 3:40 PM, out 2:55 PM",
     ],
   ]);
   // Stated in reads as the start; an unreadable stated in falls back to recorded in.
