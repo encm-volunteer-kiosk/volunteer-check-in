@@ -41,8 +41,11 @@ function requireEditorRun_() {
  * formats and any missing Settings row (setupLog_ for the Log), Settings' What it does
  * column, then the Flags tab (setupFlags_), so a failure there leaves the Log and Settings
  * set up, then the Log and Flags header notes, the look of all three (applyLooks_), and
- * the How to tab, last. Writes only empty cells, creates or renames tabs, sets formats,
- * the Flags tab's Reviewed checkbox and its "Flags: Unreviewed" view, and the look; never
+ * the How to tab, last. Every text it writes is in the words the sheet holds once this
+ * run's rows are in: What it does is written after Settings is read back with the rows
+ * just added, and again when setupHeaderWord_ writes a Header word. Writes only empty
+ * cells, creates or renames tabs, sets formats, the Flags tab's Reviewed checkbox and its
+ * "Flags: Unreviewed" view, and the look; never
  * changes a cell with text in it or deletes a row, except for the help it rewrites on
  * every run: Settings column C, the How to tab, and a header note that is empty or still
  * exactly one of the kiosk's own texts; the person-word headers and Header word while
@@ -78,6 +81,9 @@ function setupSheets() {
   if (launch) setSetting_(launchDateSetting(), launch);
   // The zones now match, so this clears a Time zone problem left from before.
   compareTimeZones_(existing);
+  // Read back with the rows just added, so column C is in the words the sheet now holds
+  // (a brand's default words included), not the words of the rows there before.
+  const described = readSettings_();
   settings.getRange(1, 3).setValue(settingsDescriptionHeader());
   writeSettingsDescriptions_(settings);
   protectOnce_(
@@ -92,6 +98,8 @@ function setupSheets() {
   setupFlags_(ss);
   setupPeopleTab_(ss);
   const word = setupHeaderWord_(ss);
+  // A Header word written just now: column C again, in it, so a second run changes nothing.
+  if (word !== headerWord(described)) writeSettingsDescriptions_(settings);
   writeHeaderNotes_(sheet_(LOG_TAB), logHeaderNames(word), logHeaderNotes(word), word);
   writeHeaderNotes_(sheet_(FLAGS_TAB), flagHeaderNames(word), flagHeaderNotes(word), word);
   applyLooks_(ss);

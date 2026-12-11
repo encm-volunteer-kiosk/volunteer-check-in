@@ -816,7 +816,7 @@ function wordText(text, words) {
         word = words.person;
         wordArticle = words.personArticle;
       } else {
-        // "a volunteer coordinator" is ENCM's other name for staff.
+        // "a volunteer coordinator" is another name for staff.
         word = /s$/.test(noun) ? words.staff + "s" : words.staff;
         wordArticle = words.staffArticle;
       }
@@ -9022,7 +9022,7 @@ function lookRuleRequests(sheetId, existing, rules) {
 /**
  * The look's columns for a tab, as [{header, colour, width}] with colour "navy" (the
  * script writes the column) or "teal" (staff fill it) and width in pixels. tab is "log",
- * "flags" or "settings".
+ * "flags" or "settings". Headers are today's names; lookPlan finds them under either word.
  */
 function lookColumns(tab) {
   const col = (header, colour, width) => ({ header, colour, width });
@@ -9078,8 +9078,10 @@ function lookColumns(tab) {
  * The look of the Log, Flags or Settings tab (tab "log", "flags" or "settings") for its
  * header row, as plain data that lookRequests turns into Sheets API requests:
  * - width: the header's columns, from A to the last header with text.
- * - headerColours: one "#rrggbb" per header cell, navy or teal by lookColumns; a header
- *   the look doesn't know, or a blank cell between headers, is staff's: teal.
+ * - headerColours: one "#rrggbb" per header cell, navy or teal by lookColumns, a header
+ *   matched as the code matches it (headerKey), so a person-word header is known under
+ *   today's name or the Header word's; a header the look doesn't know, or a blank cell
+ *   between headers, is staff's: teal.
  * - widths: [{col (0-based), px}] for the headers the look knows; a staff column's width
  *   is left alone. A header found twice gets its width in both places.
  * - wrapColumns: 0-based columns wrapped from top to bottom (Settings' Value and What it does).
@@ -9104,7 +9106,7 @@ function lookPlan(headerRow, tab) {
   const headerColours = [];
   const widths = [];
   for (let i = 0; i < width; i++) {
-    const known = columns.find((c) => normalizeHeader(c.header) === normalizeHeader(header[i]));
+    const known = columns.find((c) => headerKey(c.header) === headerKey(header[i]));
     headerColours.push(known ? P[known.colour] : P.teal);
     if (known) widths.push({ col: i, px: known.width });
   }

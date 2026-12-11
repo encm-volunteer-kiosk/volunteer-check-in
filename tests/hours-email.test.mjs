@@ -1113,7 +1113,10 @@ test("the log line names the Volunteer ID and the result, never an address", () 
     "Hours email: failed (volunteer v1): Invalid email: [address]",
   );
   assert.equal(
-    L.hoursEmailLogLine("v1", "not sent: Failed to send to <pat@example.org>; a@b.co, c@d.org."),
+    L.hoursEmailLogLine(
+      "v1",
+      "not sent: Failed to send to <pat@example.org>; a@b.example.com, c@d.example.org.",
+    ),
     "Hours email: not sent (volunteer v1): Failed to send to <[address]>; [address], [address].",
   );
   assert.equal(L.hoursEmailLogText("Service unavailable: Gmail"), "Service unavailable: Gmail");
