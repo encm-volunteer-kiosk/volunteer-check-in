@@ -57,7 +57,7 @@ const vol = (id, firstName, lastName, token, extra = {}) => ({
 });
 
 const AVERY = vol("a000000000000001", "Avery", "Quinn", "tok-avery", { startDate: "2026-11-05" });
-const BLAKE = vol("a000000000000002", "Blake", "Ortiz", "tok-blake");
+const BRAM = vol("a000000000000002", "Bram", "Ortiz", "tok-bram");
 const CASEY = vol("a000000000000003", "Casey", "Noor", "tok-casey");
 const DANA = vol("a000000000000004", "Dana", "Vance", "tok-dana");
 const ELLIS = vol("a000000000000005", "Ellis", "Grey", "tok-ellis");
@@ -77,7 +77,7 @@ const JORDAN2 = vol("a00000000000000c", "Jordan", "Pike", "tok-jordan-2", {
 });
 const VOLUNTEERS = [
   AVERY,
-  BLAKE,
+  BRAM,
   CASEY,
   DANA,
   ELLIS,
@@ -150,10 +150,10 @@ function fixtureLog(jordan = "one") {
     closed(3, "tok-avery", "2026-11-03", "09:00", "13:00"),
     closed(4, "tok-avery", "2026-11-05", "09:00", "11:30"),
     closed(5, "tok-avery", "2026-11-07", "06:00", "06:00", "JP", { statedHours: 40 }),
-    // Blake: closed by the auto clock-out and typed, then an open row 13 hours old.
-    closed(6, "tok-blake", "2026-11-08", "09:00", "12:00", "auto-close"),
-    closed(7, "tok-blake", "2026-11-09", "09:00", "11:00", ""),
-    open(8, "tok-blake", "2026-11-11", NOW - 13 * HOUR),
+    // Bram: closed by the auto clock-out and typed, then an open row 13 hours old.
+    closed(6, "tok-bram", "2026-11-08", "09:00", "12:00", "auto-close"),
+    closed(7, "tok-bram", "2026-11-09", "09:00", "11:00", ""),
+    open(8, "tok-bram", "2026-11-11", NOW - 13 * HOUR),
     // Casey: a closed row, and an open row today with no readable time.
     closed(10, "tok-casey", "2026-11-10", "09:00", "10:00"),
     // Dana: an open row yesterday with no readable time.
@@ -276,8 +276,8 @@ test("a volunteer's state holds the open rows, the last row and the closed total
     startMs: at(TODAY, "07:00"),
     missed: false,
   });
-  // Blake: closed typed or by the auto clock-out count as missed when last.
-  assert.equal(same(states["tok-blake"]).last.missed, true);
+  // Bram: closed typed or by the auto clock-out count as missed when last.
+  assert.equal(same(states["tok-bram"]).last.missed, true);
   // Gale's imported row counts as a shift but is never the last.
   assert.equal(same(states["tok-gale"]).shifts, 2);
   assert.equal(same(states["tok-gale"]).last.row, 24);
@@ -443,7 +443,7 @@ test("a decision on states without the volunteer's state throws", () => {
     longShiftHours: 8,
     launchDate: "2026-11-01",
   };
-  const states = L.volunteerLogStates(fixtureLog(), ["tok-blake"]);
+  const states = L.volunteerLogStates(fixtureLog(), ["tok-bram"]);
   assert.throws(() => L.decideCheckIn({ ...input, states }), /no row for a volunteer/);
   assert.throws(() => L.decideCheckOut({ ...input, states }), /no row for a volunteer/);
   // A refusal before the Log is read needs no state.
@@ -611,7 +611,7 @@ test("a check-in fill equals the state rebuilt with the written row", () => {
     // An arrival stated after it: the new row is the last, and missed.
     write(INDIGO, at(TODAY, "09:00")),
     // A volunteer with rows on many days.
-    write(BLAKE, NOW - 20 * MIN),
+    write(BRAM, NOW - 20 * MIN),
   ];
   for (const e of cases) {
     const filled = L.logStateAfterCheckIn(map, e);
@@ -813,7 +813,7 @@ test("a re-read row passes only as the same open row with a Shift ID", () => {
   assert.equal(L.cachedOpenRowUnchanged(cached, null), false);
   assert.equal(L.cachedOpenRowUnchanged(cached, { ...full, status: "closed" }), false);
   assert.equal(L.cachedOpenRowUnchanged(cached, { ...full, shiftId: "other" }), false);
-  assert.equal(L.cachedOpenRowUnchanged(cached, { ...full, token: "tok-blake" }), false);
+  assert.equal(L.cachedOpenRowUnchanged(cached, { ...full, token: "tok-bram" }), false);
   // A row staff typed has no Shift ID and never passes.
   assert.equal(
     L.cachedOpenRowUnchanged({ ...cached, shiftId: "" }, { ...full, shiftId: "" }),
@@ -829,7 +829,7 @@ test("the re-read row takes the cached row's place for the second decision", () 
   assert.equal(swapped["tok-avery"].open[0], full);
   // The map it came from is unchanged, and other volunteers are shared.
   assert.equal(states["tok-avery"].open[0].alerts, undefined);
-  assert.equal(swapped["tok-blake"], states["tok-blake"]);
+  assert.equal(swapped["tok-bram"], states["tok-bram"]);
   assert.equal(L.logStatesWithEntry(states, { ...full, row: 2 }), null);
   assert.equal(L.logStatesWithEntry(states, { ...full, token: "tok-new" }), null);
 });

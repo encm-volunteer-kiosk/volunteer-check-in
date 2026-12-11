@@ -912,7 +912,7 @@ test("setupReports touches only the protections and views it marks", () => {
   const log = s.sheet("Log");
   log.getRange("B:B").protect().setDescription("Staff: payroll");
   log.getRange("A2:C9").protect();
-  s.ss.views.get(0).push({ filterViewId: 9, title: "Andrea's view", range: { sheetId: 0 } });
+  s.ss.views.get(0).push({ filterViewId: 9, title: "Marisol's view", range: { sheetId: 0 } });
   // A duplicate of one of its own warnings, and one left on a column it no longer names.
   const notes = letter("Notes");
   log
@@ -938,7 +938,7 @@ test("setupReports touches only the protections and views it marks", () => {
   assert.equal(own.length, 14);
   assert.ok(own.every((p) => p.warningOnly));
   assert.ok(!own.some((p) => p.range.getA1Notation() === notes + ":" + notes));
-  assert.ok(s.ss.views.get(0).some((v) => v.title === "Andrea's view" && v.filterViewId === 9));
+  assert.ok(s.ss.views.get(0).some((v) => v.title === "Marisol's view" && v.filterViewId === 9));
   assert.equal(s.ss.views.get(0).length, 8);
 });
 

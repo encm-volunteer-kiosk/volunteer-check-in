@@ -1436,7 +1436,7 @@ const addForm = (fields) => ({
   date: DAY,
   inTime: "09:00",
   outTime: "11:45",
-  note: "emailed Andrea",
+  note: "emailed Marisol",
   initials: "j.p.",
   ...fields,
 });
@@ -1452,7 +1452,7 @@ test("adminAddShift appends a closed row found by header, with stated times only
   assert.equal(row.Date, DAY);
   assert.equal(row.Day, "Monday");
   assert.equal(row["Volunteer Name"], "Sam Lee");
-  assert.equal(row.Notes, "emailed Andrea");
+  assert.equal(row.Notes, "emailed Marisol");
   assert.equal(row["Check-In Stated (user)"].getTime(), at(DAY, "09:00").getTime());
   assert.equal(row["Check-Out Stated (user)"].getTime(), at(DAY, "11:45").getTime());
   assert.equal(row["Hours Served (stated)"], 2.75);

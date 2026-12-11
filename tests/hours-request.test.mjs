@@ -562,7 +562,7 @@ function autoEmail(entries, flags, attach = true) {
     firstName: PAT.firstName,
     plan,
     attach,
-    contact: "Angela, volunteer@example.org",
+    contact: "Marisol, volunteer@example.org",
     signature: "",
     request: { date: "2026-11-20", unchecked: out.unchecked },
   });
@@ -640,7 +640,7 @@ test("an admin's email is unchanged: no kiosk line, no N line", () => {
     firstName: "Pat",
     plan,
     attach: false,
-    contact: "Angela",
+    contact: "Marisol",
     signature: "",
   }).body;
   assert.equal(body.includes("kiosk"), false);
@@ -774,7 +774,7 @@ function decide(over = {}) {
     request: req(),
     volunteer: PAT,
     address: { email: "pat@example.org", row: 14, rows: [14], problem: "", text: "" },
-    contact: "Angela",
+    contact: "Marisol",
     flagsRead: true,
     openShift: null,
     nowMs: centralMs("2026-11-20 10:15"),
