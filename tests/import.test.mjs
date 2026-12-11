@@ -232,6 +232,7 @@ const settingsRows = (extra = []) => [
   ["Volunteer Profiles file ID", "file-1"],
   ["Volunteer Profiles tab", "Volunteer Profiles"],
   ["Kiosk launch date", LAUNCH],
+  ["Time zone", TZ],
   ...extra,
 ];
 
@@ -748,6 +749,7 @@ test("a blank, unreadable or missing launch date changes nothing: Preview and Im
   const base = [
     ["Setting", "Value"],
     ["Volunteer Profiles file ID", "file-1"],
+    ["Time zone", TZ],
   ];
   for (const settings of [
     [...base, ["Kiosk launch date", ""]],
@@ -755,7 +757,7 @@ test("a blank, unreadable or missing launch date changes nothing: Preview and Im
     base,
   ]) {
     const s = server({ settings });
-    const label = JSON.stringify(settings.slice(2));
+    const label = JSON.stringify(settings.slice(base.length));
     const preview = plain(s.ctx.adminImportPreview("k", FORM));
     assert.equal(preview.ok, true, label);
     assert.deepEqual(preview.summary, expected, label);

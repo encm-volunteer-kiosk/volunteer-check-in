@@ -41,7 +41,8 @@ function inZone(zone, fn) {
 }
 
 test("the list reply's page Settings carry the Time zone row's zone", () => {
-  assert.equal(L.pageSettings({}).timeZone, CHICAGO);
+  // A missing row: the zone it reads as, the brand's default.
+  assert.equal(L.pageSettings({}).timeZone, L.kioskZoneOf({}));
   assert.equal(L.pageSettings({ "Time zone": " Europe/London " }).timeZone, LONDON);
   // The name Intl gives the row: wrong capitals read as the proper spelling.
   assert.equal(L.pageSettings({ "Time zone": "europe/london" }).timeZone, LONDON);

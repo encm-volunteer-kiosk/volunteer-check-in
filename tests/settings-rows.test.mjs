@@ -134,8 +134,14 @@ test("a row the brand gives a default gets the brand's value on a new sheet, eve
       '\nfunction brandSettingsDefaults() { return { "Word for staff": "staff member", "Import past hours": "Off" }; }',
     B,
   );
+  // The code's own defaults: under a brand that gives none.
+  const C = {};
+  vm.runInNewContext(
+    read("apps-script/Logic.js") + "\nfunction brandSettingsDefaults() { return {}; }",
+    C,
+  );
   const rows = Object.fromEntries(plain(B.settingsDefaults("2026-11-13")));
-  const code = Object.fromEntries(plain(L.settingsDefaults("2026-11-13")));
+  const code = Object.fromEntries(plain(C.settingsDefaults("2026-11-13")));
   assert.equal(rows["Word for staff"], "staff member");
   assert.equal(rows["Import past hours"], "Off");
   for (const name of Object.keys(code)) {

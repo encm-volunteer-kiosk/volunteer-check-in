@@ -245,10 +245,21 @@ function server(opts = {}) {
     getEventType: () => t.eventType,
   });
 
+  // The Settings tab the run reads its time zone from, outside the recorded calls.
+  const settings = {
+    name: "Settings",
+    getDataRange: () => ({
+      getValues: () => [
+        ["Setting", "Value"],
+        ["Time zone", "America/Chicago"],
+      ],
+    }),
+  };
   const ss = {
     getId: () => "file-1",
     toast: (message, title, seconds) => rec({ op: "toast", value: [message, title, seconds] }),
-    getSheetByName: (name) => sheets.find((s) => s.name === name) || null,
+    getSheetByName: (name) =>
+      sheets.find((s) => s.name === name) || (name === "Settings" ? settings : null),
     createDeveloperMetadataFinder: () => {
       const finder = {
         withKey: (k) => (assert.equal(k, "kiosk-tab"), finder),

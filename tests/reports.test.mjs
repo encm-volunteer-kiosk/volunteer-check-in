@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { BRAND } from "./brandFiles.mjs";
 import { GOLDEN_LOGS, GOLDEN_MADE, goldenEntries } from "./report-golden-logs.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -19,6 +20,8 @@ vm.runInNewContext(
 );
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
+// The brand's colours (Brand.js), which lookPalette gives the sheet.
+const PALETTE = plain(BRAND.brandLookPalette());
 const H = plain(L.logHeaderNames());
 const HEADER = plain(L.logHeaders());
 
@@ -941,15 +944,15 @@ test("reportTabLook: title, section and header ranges, widths and the tab colour
   };
   assert.deepEqual(plain(L.reportTabLook(rows)), {
     styles: [
-      { kind: "title", ranges: ["A1"], fontColor: "#062f5a", fontSize: 14, bold: true },
+      { kind: "title", ranges: ["A1"], fontColor: PALETTE.navy, fontSize: 14, bold: true },
       {
         kind: "section",
         ranges: ["A4:E4", "A7:E7"],
-        background: "#dff3fb",
-        fontColor: "#062f5a",
+        background: PALETTE.section,
+        fontColor: PALETTE.navy,
         bold: true,
       },
-      { kind: "header", ranges: ["A5:C5"], bold: true, bottomBorder: "#062f5a" },
+      { kind: "header", ranges: ["A5:C5"], bold: true, bottomBorder: PALETTE.navy },
     ],
     widths: [
       { col: 1, px: 230 },
@@ -958,7 +961,7 @@ test("reportTabLook: title, section and header ranges, widths and the tab colour
       { col: 4, px: 110 },
       { col: 5, px: 300 },
     ],
-    tabColour: "#0669a9",
+    tabColour: PALETTE.blue,
   });
   // A kind with no rows gets no style.
   const bare = plain(L.reportTabLook({ values: [["x", ""]], kinds: ["body"] }));

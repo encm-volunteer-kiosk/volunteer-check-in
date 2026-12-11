@@ -14,8 +14,12 @@ const read = (path) => readFileSync(new URL(path, root), "utf8");
 
 const L = {};
 vm.runInNewContext(read("apps-script/Brand.js") + "\n" + read("apps-script/Logic.js"), L);
-const sample = {};
-vm.runInNewContext(read("apps-script/SampleData.js"), sample);
+// The code with no brand's Settings defaults on top: the code's own default for every row.
+const CODE = {};
+vm.runInNewContext(
+  read("apps-script/Logic.js") + "\nfunction brandSettingsDefaults() { return {}; }",
+  CODE,
+);
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
@@ -27,42 +31,22 @@ const HOUR = 60 * MIN;
 const NOW = Date.parse("2026-11-12T16:00:00Z");
 const TODAY = "2026-11-12";
 
-function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let field = "";
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else if (c === '"') quoted = false;
-      else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ",") {
-      row.push(field);
-      field = "";
-    } else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else field += c;
-  }
-  if (field !== "" || row.length) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows;
-}
+/**
+ * A Profiles header in the kiosk's own column names, some split over lines as a typed
+ * header may be, with columns the kiosk doesn't read between them.
+ */
+const HEADER = [
+  "Volunteer\nFirst Name",
+  "Volunteer\nLast Name",
+  "Notes",
+  "Volunteer\nPhone",
+  "Start Date\nmm/dd/yyyy",
+  "Email",
+  "Onboarding\nToken",
+  "Last Updated\n(timestamp)",
+];
 
-const csv = parseCsv(read("sample-data/volunteer-profiles-sample.csv"));
-const HEADER = csv[0];
-
-/** A data row under the real header, with the given cells by normalized header. */
+/** A data row under HEADER, with the given cells by normalized header. */
 function profileRow(cells) {
   const row = HEADER.map(() => "");
   for (const [name, value] of Object.entries(cells)) {
@@ -207,8 +191,8 @@ test("logHeaders is the base fourteen headers exactly, then the kiosk's four", (
   assert.deepEqual(Object.values(H), LOG_HEADERS);
 });
 
-test("settingsDefaults", () => {
-  const rows = plain(L.settingsDefaults(TODAY));
+test("settingsDefaults: the code's own default for each row", () => {
+  const rows = plain(CODE.settingsDefaults(TODAY));
   const defaults = Object.fromEntries(rows);
   assert.equal(defaults["Kiosk access code"], "");
   assert.equal(defaults["Volunteer Profiles file ID"], "");
@@ -298,49 +282,6 @@ test("parseLongShiftHours reads a finite number above 0 as given and anything el
 
 // ---------------------------------------------------------------------------
 // Volunteer Profiles
-
-test("the sample CSV header has 22 columns with embedded newlines", () => {
-  assert.equal(HEADER.length, 22);
-  assert.ok(HEADER[0].includes("\n"));
-  const { volunteers, problems } = parse(csv.slice(1));
-  assert.equal(volunteers.length, 12);
-  assert.deepEqual(problems, []);
-  const maria = volunteers[0];
-  assert.deepEqual(maria, {
-    id: idOf("sample-token-01"),
-    firstName: "Maria",
-    lastName: "Alvarez",
-    phoneLast4: "0101",
-    startDate: "2026-02-15",
-    needsPhoneCheck: false,
-    token: "sample-token-01",
-    row: 2,
-  });
-  // Kate Sullivan and Kate Sullivan-Price are different names.
-  assert.ok(volunteers.every((v) => !v.needsPhoneCheck));
-});
-
-test("SampleData.js starts with the CSV header and its people", () => {
-  const rows = plain(sample.sampleProfileRows_());
-  assert.deepEqual(rows[0], HEADER);
-  assert.deepEqual(rows.slice(1, csv.length), csv.slice(1));
-  assert.ok(rows.every((r) => r.length === 22));
-  const { volunteers, problems } = parse(rows.slice(1));
-  const alvarez = volunteers.filter((v) => v.lastName === "Alvarez");
-  assert.equal(alvarez.length, 2);
-  assert.ok(alvarez.every((v) => v.needsPhoneCheck));
-  assert.notEqual(alvarez[0].phoneLast4, alvarez[1].phoneLast4);
-  // rows[k] is sheet row k + 1, the header being row 1.
-  const anaRow = rows.findIndex((r) => r[0] === "Ana") + 1;
-  assert.deepEqual(
-    problems.map((p) => p.text),
-    ["row " + anaRow + ": Ana Ruiz has no User Token"],
-  );
-  const starts = volunteers.map((v) => v.startDate);
-  assert.ok(starts.some((d) => d < TODAY));
-  assert.ok(starts.some((d) => d > TODAY));
-  assert.ok(volunteers.some((v) => v.firstName === "Ivy" && v.phoneLast4 === "0117"));
-});
 
 test("a missing required header throws and names it", () => {
   const header = HEADER.filter((h) => L.normalizeHeader(h) !== "volunteer phone");
@@ -766,7 +707,7 @@ test("each milestone fires at its threshold", () => {
   assert.deepEqual(m, {
     id: "shift-10",
     title: "10 shifts",
-    message: "10 shifts checked in here. Thank you for showing up for your neighbors!",
+    message: BRAND.brandMilestoneMessages()["shift-10"],
   });
 });
 
@@ -1587,7 +1528,7 @@ test("decideCheckOut closes the open row at server time and picks the milestone"
     milestone: {
       id: "shift-1",
       title: "First completed shift",
-      message: "Your first day making a difference. Welcome to the neighborhood!",
+      message: BRAND.brandMilestoneMessages()["shift-1"],
     },
     statedOutMs: NOW,
     flags: [],

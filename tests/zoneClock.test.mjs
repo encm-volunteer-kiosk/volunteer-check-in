@@ -53,7 +53,7 @@ const zoneMs = (text, zone) => {
 
 /**
  * Logic.js, Sheets.js and Import.js in one scope, with a Log tab of logRows (header
- * included) and a Utilities whose formatDate calls are counted in calls.formatDate, each
+ * included), a Settings tab whose Time zone row is TZ, and a Utilities whose formatDate calls are counted in calls.formatDate, each
  * call's Date in calls.dates. intl "none" takes Intl away; an object stands in for it.
  */
 function server(logRows = [[]], { intl } = {}) {
@@ -68,11 +68,19 @@ function server(logRows = [[]], { intl } = {}) {
         ),
     }),
   };
+  const settings = {
+    getDataRange: () => ({
+      getValues: () => [
+        ["Setting", "Value"],
+        ["Time zone", TZ],
+      ],
+    }),
+  };
   const ctx = {
     console,
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({
-        getSheetByName: (name) => (name === "Log" ? sheet : null),
+        getSheetByName: (name) => (name === "Log" ? sheet : name === "Settings" ? settings : null),
       }),
     },
     Utilities: {

@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { formatInZone } from "./zoneFormat.mjs";
+import { BRAND } from "./brandFiles.mjs";
 
 const root = new URL("../", import.meta.url);
 const L = {};
@@ -20,6 +21,12 @@ vm.runInNewContext(
 );
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
+// The brand's white (Brand.js) as the Sheets API's {red, green, blue}.
+const WHITE_RGB = ((hex) => ({
+  red: parseInt(hex.slice(1, 3), 16) / 255,
+  green: parseInt(hex.slice(3, 5), 16) / 255,
+  blue: parseInt(hex.slice(5, 7), 16) / 255,
+}))(BRAND.brandLookPalette().white);
 const ZONE = "America/Chicago";
 const clock = (ms) => formatInZone(new Date(ms), ZONE, "HH:mm");
 const when = (ms) => formatInZone(new Date(ms), ZONE, "yyyy-MM-dd h:mm a");
@@ -1370,11 +1377,7 @@ test("the Grand Total rules come before the stripe rules, and every body row get
     ]),
   );
   assert.deepEqual(rules[0].rule.booleanRule.format.textFormat, { bold: true });
-  assert.deepEqual(rules[6].rule.booleanRule.format.backgroundColorStyle.rgbColor, {
-    red: 1,
-    green: 1,
-    blue: 1,
-  });
+  assert.deepEqual(rules[6].rule.booleanRule.format.backgroundColorStyle.rgbColor, WHITE_RGB);
   // In the requests, rules come in index order, before the pivots and slicers.
   const kinds = plan.requests.map((r) => Object.keys(r)[0]);
   assert.ok(kinds.lastIndexOf("addConditionalFormatRule") < kinds.indexOf("updateCells"));
