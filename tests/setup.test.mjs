@@ -1472,15 +1472,18 @@ test("with a shift on the Log, the headers and Header word stay as they are", ()
  * so these checks hold whichever brand's files are in the tree.
  */
 const otherWordsServer = (ss) =>
+  wordsServer(ss, {
+    "Word for a person": "guest",
+    "Word for people": "guests",
+    "Word for staff": "coordinator",
+  });
+/** The server with Brand.js as it is in the tree and brandSettingsDefaults giving defaults. */
+const wordsServer = (ss, defaults) =>
   server(ss, {
     code: [
       read("apps-script/Brand.js") +
         "\nfunction brandSettingsDefaults() {\n  return " +
-        JSON.stringify({
-          "Word for a person": "guest",
-          "Word for people": "guests",
-          "Word for staff": "coordinator",
-        }) +
+        JSON.stringify(defaults) +
         ";\n}\n",
       read("apps-script/Logic.js"),
       read("apps-script/Sheets.js"),
@@ -1549,6 +1552,61 @@ test("a What it does sentence naming a person-word header is in the Header word 
   const first = JSON.stringify(ss.snapshot());
   S.setupSheets();
   assert.equal(JSON.stringify(ss.snapshot()), first, "a second run changes nothing");
+});
+
+/** Each header cell's fill and its column's width, from A to the tab's last column. */
+const headerLook = (sheet) =>
+  Array.from({ length: sheet.getLastColumn() }, (_, col) => {
+    const styled = [...sheet.cellLook.entries()].find(([key]) => {
+      const where = JSON.parse(key.split(" ")[0]);
+      return where.endRowIndex === 1 && where.startColumnIndex <= col && col < where.endColumnIndex;
+    });
+    return {
+      fill: styled && styled[1].userEnteredFormat.backgroundColorStyle,
+      width: sheet.dims.get("COLUMNS " + col + "-" + (col + 1)),
+    };
+  });
+
+test("under a Header word other than volunteer, each column has the look it has under the default words", () => {
+  const plainSheet = new FakeSpreadsheet();
+  wordsServer(plainSheet, {}).setupSheets();
+  const tabs = ["Log", "Flags", "Settings"];
+  const want = Object.fromEntries(
+    tabs.map((name) => [name, headerLook(plainSheet.getSheetByName(name))]),
+  );
+  assert.equal(plainSheet.getSheetByName("Log").get(1, 3), "Volunteer\nName");
+  const sameLook = (ss, when) =>
+    tabs.forEach((name) =>
+      assert.deepEqual(headerLook(ss.getSheetByName(name)), want[name], name + ", " + when),
+    );
+
+  // A new sheet: the run writes the person word into the headers, and both runs look the same.
+  const ss = new FakeSpreadsheet();
+  const S = otherWordsServer(ss);
+  S.setupSheets();
+  assert.equal(ss.getSheetByName("Log").get(1, 3), "Guest\nName");
+  assert.equal(ss.getSheetByName("Log").get(1, 4), "Guest\nRole/Type");
+  assert.equal(ss.getSheetByName("Flags").get(1, 2), "Guest Name");
+  sameLook(ss, "first run");
+  const first = JSON.stringify(ss.snapshot());
+  S.setupSheets();
+  assert.equal(JSON.stringify(ss.snapshot()), first, "a second run changes nothing");
+
+  // A sheet whose Settings already hold the word, with a shift on the Log.
+  const held = new FakeSpreadsheet();
+  const H = otherWordsServer(held);
+  const shift = LOG_HEADERS.map(() => "");
+  shift[0] = "2026-11-02";
+  sheetWith(held, "Log", [Object.values(plain(H.logHeaderNames("guest"))), shift]);
+  sheetWith(held, "Flags", [Object.values(plain(H.flagHeaderNames("guest")))]);
+  sheetWith(held, "Settings", [
+    ["Setting", "Value"],
+    ["Word for a person", "guest"],
+    ["Header word", "guest"],
+  ]);
+  H.setupSheets();
+  assert.equal(held.getSheetByName("Log").get(1, 3), "Guest\nName");
+  sameLook(held, "Settings holding the word");
 });
 
 // ---------------------------------------------------------------------------
